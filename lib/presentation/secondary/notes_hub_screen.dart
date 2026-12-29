@@ -332,56 +332,79 @@ class _NoteHubCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           customBorder: shapes.cardShape(),
-          child: Padding(
-            padding: EdgeInsets.all(spacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Wrap(
-                  spacing: spacing.sm,
-                  runSpacing: spacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: spacing.sm + 2,
-                        vertical: spacing.xs,
-                      ),
-                      decoration: ShapeDecoration(
-                        color: colors.primarySoft,
-                        shape: shapes.pillShape(),
-                      ),
-                      child: Text(
-                        lessonTitle,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+          child: ClipRRect(
+            borderRadius: shapes.cardRadius,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ColoredBox(
+                    color: timestamp != null ? colors.accent : colors.primary,
+                    child: const SizedBox(width: 4),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.all(spacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: spacing.sm,
+                            runSpacing: spacing.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                lessonTitle,
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (timestamp != null)
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: spacing.sm,
+                                    vertical: spacing.xs / 2 + 1,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    color: colors.accentSoft,
+                                    shape: shapes.pillShape(),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      ExcludeSemantics(
+                                        child: Icon(
+                                          Icons.play_arrow_rounded,
+                                          size: 13,
+                                          color: colors.accent,
+                                        ),
+                                      ),
+                                      Text(
+                                        timestamp,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: colors.accent,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures:
+                                              AppTypography.tabularFigures,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          SizedBox(height: spacing.sm),
+                          Text(
+                            item.note.body,
+                            style: textTheme.bodyMedium?.copyWith(height: 1.5),
+                          ),
+                        ],
                       ),
                     ),
-                    if (timestamp != null)
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: spacing.sm,
-                          vertical: spacing.xs,
-                        ),
-                        decoration: ShapeDecoration(
-                          color: colors.surfaceMuted,
-                          shape: shapes.pillShape(),
-                        ),
-                        child: Text(
-                          timestamp,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.inkPrimary,
-                            fontFeatures: AppTypography.tabularFigures,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                SizedBox(height: spacing.md),
-                Text(item.note.body, style: textTheme.bodyMedium),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -543,73 +543,91 @@ class _VideoBookmarkCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           customBorder: shapes.cardShape(),
-          child: Padding(
-            padding: EdgeInsets.all(spacing.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: spacing.sm + 2,
-                    vertical: spacing.xs + 2,
+          child: ClipRRect(
+            borderRadius: shapes.cardRadius,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ColoredBox(
+                    color: colors.accent,
+                    child: const SizedBox(width: 4),
                   ),
-                  decoration: ShapeDecoration(
-                    color: colors.accentSoft,
-                    shape: shapes.pillShape(),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      ExcludeSemantics(
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          size: 15,
-                          color: colors.accent,
-                        ),
-                      ),
-                      Text(
-                        stamp,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.accent,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: AppTypography.tabularFigures,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: spacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(lessonTitle, style: textTheme.titleSmall),
-                      if (courseTitle != null && courseTitle.isNotEmpty) ...<Widget>[
-                        SizedBox(height: spacing.xs / 2),
-                        Text(
-                          courseTitle,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.inkSecondary,
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.all(spacing.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: spacing.sm + 2,
+                              vertical: spacing.xs + 2,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: colors.accentSoft,
+                              shape: shapes.pillShape(),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 15,
+                                    color: colors.accent,
+                                  ),
+                                ),
+                                Text(
+                                  stamp,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colors.accent,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: AppTypography.tabularFigures,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ],
+                          SizedBox(width: spacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Text(lessonTitle, style: textTheme.titleSmall),
+                                if (courseTitle != null &&
+                                    courseTitle.isNotEmpty) ...<Widget>[
+                                  SizedBox(height: spacing.xs / 2),
+                                  Text(
+                                    courseTitle,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colors.inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Remove bookmark at $stamp',
+                            constraints: BoxConstraints(
+                              minWidth: spacing.touchTarget,
+                              minHeight: spacing.touchTarget,
+                            ),
+                            onPressed: onDelete,
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: colors.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Remove bookmark at $stamp',
-                  constraints: BoxConstraints(
-                    minWidth: spacing.touchTarget,
-                    minHeight: spacing.touchTarget,
-                  ),
-                  onPressed: onDelete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 20,
-                    color: colors.inkSecondary,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -250,33 +250,41 @@ class _OverallProgressSummary extends StatelessWidget {
         ? ((totalCompleted / totalLessons) * 100).round().clamp(0, 100)
         : 0;
 
+    final activeCourses = (items.length - completedCourses).clamp(0, items.length);
+
     return Container(
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
-        color: colors.surface,
+        color: colors.primarySoft,
         shape: shapes.cardShape(),
       ),
       child: Row(
         children: <Widget>[
-          ProgressRing(percent: overallPercent, size: 64, strokeWidth: 6),
+          ProgressRing(percent: overallPercent, size: 68, strokeWidth: 6.5),
           SizedBox(width: spacing.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Overall progress', style: textTheme.titleMedium),
-                SizedBox(height: spacing.xs),
                 Text(
-                  '$totalCompleted of $totalLessons lessons completed',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.inkSecondary,
+                  'Overall progress',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: spacing.xs / 2),
+                Text(
+                  '$totalCompleted / $totalLessons lessons',
+                  style: textTheme.headlineMedium?.copyWith(
                     fontFeatures: AppTypography.tabularFigures,
                   ),
                 ),
                 SizedBox(height: spacing.xs / 2),
                 Text(
-                  '$completedCourses of ${items.length} courses finished',
+                  '$completedCourses finished, $activeCourses active',
                   style: textTheme.bodySmall?.copyWith(
+                    color: colors.inkSecondary,
                     fontFeatures: AppTypography.tabularFigures,
                   ),
                 ),

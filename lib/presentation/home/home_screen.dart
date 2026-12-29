@@ -314,86 +314,141 @@ class _ContinueHeroCard extends StatelessWidget {
     final mm = (item.lastPositionSeconds ~/ 60).toString().padLeft(2, '0');
     final ss = (item.lastPositionSeconds % 60).toString().padLeft(2, '0');
 
-    return Container(
-      padding: EdgeInsets.all(spacing.xl),
-      decoration: ShapeDecoration(
+    return ClipRRect(
+      borderRadius: shapes.heroRadius,
+      child: Container(
         color: colors.heroSurface,
-        shape: shapes.heroShape(),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'Continue learning',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colors.onHeroMuted,
-                      ),
-                    ),
-                    SizedBox(height: spacing.xs),
-                    Text(
-                      item.course.title,
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: colors.onHero,
-                      ),
-                    ),
-                    SizedBox(height: spacing.xs),
-                    Text(
-                      item.lastLessonTitle != null
-                          ? 'Up next: ${item.lastLessonTitle}'
-                          : '${item.completedLessons} of $total lessons done',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.onHeroMuted,
-                        fontFeatures: AppTypography.tabularFigures,
-                      ),
-                    ),
-                  ],
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: _HeroContourPainter(color: colors.onHeroMuted),
                 ),
               ),
-              SizedBox(width: spacing.md),
-              ProgressRing(
-                percent: item.percent,
-                size: 72,
-                strokeWidth: 6,
-                onDarkSurface: true,
+            ),
+            Padding(
+              padding: EdgeInsets.all(spacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: spacing.sm + 2,
+                                vertical: spacing.xs / 2 + 1,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: colors.onHero.withValues(alpha: 0.12),
+                                shape: shapes.pillShape(),
+                              ),
+                              child: Text(
+                                item.course.category,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.onHero,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: spacing.sm),
+                            Text(
+                              item.course.title,
+                              style: textTheme.headlineMedium?.copyWith(
+                                color: colors.onHero,
+                              ),
+                            ),
+                            SizedBox(height: spacing.xs),
+                            Text(
+                              item.lastLessonTitle != null
+                                  ? 'Up next: ${item.lastLessonTitle}'
+                                  : '${item.completedLessons} of $total lessons done',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colors.onHeroMuted,
+                                fontFeatures: AppTypography.tabularFigures,
+                              ),
+                            ),
+                            SizedBox(height: spacing.xs / 2),
+                            Text(
+                              '${item.completedLessons} of $total lessons completed',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colors.onHeroMuted,
+                                fontFeatures: AppTypography.tabularFigures,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: spacing.md),
+                      ProgressRing(
+                        percent: item.percent,
+                        size: 76,
+                        strokeWidth: 7,
+                        onDarkSurface: true,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: spacing.lg),
+                  ElevatedButton.icon(
+                    onPressed: onResume,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.onHero,
+                      foregroundColor: colors.heroSurface,
+                      shape: shapes.pillShape(),
+                      elevation: 0,
+                      minimumSize: Size(0, spacing.touchTarget),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: spacing.lg,
+                        vertical: spacing.md,
+                      ),
+                    ),
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.play_arrow_rounded),
+                    ),
+                    label: Text(
+                      item.isCompleted
+                          ? 'Review course'
+                          : (item.lastPositionSeconds > 0
+                                ? 'Resume at $mm:$ss'
+                                : 'Resume lesson'),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          SizedBox(height: spacing.lg),
-          ElevatedButton.icon(
-            onPressed: onResume,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors.onHero,
-              foregroundColor: colors.heroSurface,
-              shape: shapes.pillShape(),
-              elevation: 0,
-              minimumSize: Size(0, spacing.touchTarget),
-              padding: EdgeInsets.symmetric(
-                horizontal: spacing.lg,
-                vertical: spacing.md,
-              ),
             ),
-            icon: const ExcludeSemantics(
-              child: Icon(Icons.play_arrow_rounded),
-            ),
-            label: Text(
-              item.isCompleted
-                  ? 'Review course'
-                  : (item.lastPositionSeconds > 0
-                        ? 'Resume at $mm:$ss'
-                        : 'Resume lesson'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Quiet architectural contour arcs giving the Home hero a signature texture.
+class _HeroContourPainter extends CustomPainter {
+  _HeroContourPainter({required Color color})
+      : _paint = Paint()
+          ..color = color.withValues(alpha: 0.08)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
+
+  final Paint _paint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width - 28, size.height * 0.28);
+    canvas.drawCircle(center, 72, _paint);
+    canvas.drawCircle(center, 118, _paint);
+    canvas.drawCircle(center, 168, _paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroContourPainter oldDelegate) =>
+      oldDelegate._paint.color != _paint.color;
 }
 
 /// Hairline-ruled editorial stats strip replacing 3 boxy outline cards.

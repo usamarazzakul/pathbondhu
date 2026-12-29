@@ -791,91 +791,115 @@ class _NoteCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hasStamp = note.atSeconds != null && note.atSeconds! >= 0;
 
-    return Container(
-      padding: EdgeInsets.all(spacing.md),
-      decoration: ShapeDecoration(
+    return ClipRRect(
+      borderRadius: shapes.controlRadius,
+      child: Container(
         color: colors.surface,
-        shape: shapes.controlShape(),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              ColoredBox(
+                color: hasStamp ? colors.accent : colors.primary,
+                child: const SizedBox(width: 4),
+              ),
               Expanded(
-                child: Wrap(
-                  spacing: spacing.sm,
-                  runSpacing: spacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    if (hasStamp)
-                      Semantics(
-                        button: onJumpSeconds != null,
-                        label: 'Jump video to ${formatMediaSeconds(note.atSeconds!)}',
-                        child: Material(
-                          color: colors.accentSoft,
-                          shape: shapes.pillShape(),
-                          child: InkWell(
-                            onTap: onJumpSeconds == null
-                                ? null
-                                : () => onJumpSeconds!(note.atSeconds!),
-                            customBorder: shapes.pillShape(),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: spacing.sm + 2,
-                                vertical: spacing.xs,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  ExcludeSemantics(
-                                    child: Icon(
-                                      Icons.bookmark_rounded,
-                                      size: 14,
-                                      color: colors.accent,
+                child: Padding(
+                  padding: EdgeInsets.all(spacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Wrap(
+                              spacing: spacing.sm,
+                              runSpacing: spacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                if (hasStamp)
+                                  Semantics(
+                                    button: onJumpSeconds != null,
+                                    label:
+                                        'Jump video to ${formatMediaSeconds(note.atSeconds!)}',
+                                    child: Material(
+                                      color: colors.accentSoft,
+                                      shape: shapes.pillShape(),
+                                      child: InkWell(
+                                        onTap: onJumpSeconds == null
+                                            ? null
+                                            : () => onJumpSeconds!(
+                                                note.atSeconds!,
+                                              ),
+                                        customBorder: shapes.pillShape(),
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: spacing.sm + 2,
+                                            vertical: spacing.xs,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              ExcludeSemantics(
+                                                child: Icon(
+                                                  Icons.play_arrow_rounded,
+                                                  size: 14,
+                                                  color: colors.accent,
+                                                ),
+                                              ),
+                                              SizedBox(width: spacing.xs / 2),
+                                              Text(
+                                                formatMediaSeconds(
+                                                  note.atSeconds!,
+                                                ),
+                                                style: textTheme.labelSmall
+                                                    ?.copyWith(
+                                                      color: colors.accent,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontFeatures:
+                                                          AppTypography
+                                                              .tabularFigures,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  SizedBox(width: spacing.xs),
-                                  Text(
-                                    formatMediaSeconds(note.atSeconds!),
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: colors.accent,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: AppTypography.tabularFigures,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                Text(
+                                  _formatNoteTime(note.createdAt, now),
+                                  style: textTheme.labelSmall,
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                          if (onDelete != null)
+                            IconButton(
+                              tooltip: 'Delete note',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: onDelete,
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: colors.inkSecondary,
+                              ),
+                            ),
+                        ],
                       ),
-                    Text(
-                      _formatNoteTime(note.createdAt, now),
-                      style: textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
-              if (onDelete != null)
-                IconButton(
-                  tooltip: 'Delete note',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onDelete,
-                  icon: Icon(
-                    Icons.delete_outline_rounded,
-                    size: 18,
-                    color: colors.inkSecondary,
+                      SizedBox(height: spacing.xs),
+                      Text(
+                        note.body,
+                        style: textTheme.bodyMedium?.copyWith(height: 1.55),
+                      ),
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
-          SizedBox(height: spacing.xs),
-          Text(
-            note.body,
-            style: textTheme.bodyMedium?.copyWith(height: 1.55),
-          ),
-        ],
+        ),
       ),
     );
   }

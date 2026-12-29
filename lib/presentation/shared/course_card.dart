@@ -5,8 +5,32 @@ import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../domain/entities/course.dart';
 
-/// Minimalist Quiet Study Notebook course card with flat tonal surface and
-/// subtle left accent rule instead of nested bordered header boxes.
+/// Deterministic category icon so cards are scannable at a glance offline.
+IconData iconForCategory(String category) {
+  final c = category.toLowerCase();
+  if (c.contains('program') || c.contains('code') || c.contains('dev') || c.contains('flutter') || c.contains('algo')) {
+    return Icons.code_rounded;
+  }
+  if (c.contains('design') || c.contains('ui') || c.contains('ux') || c.contains('art')) {
+    return Icons.draw_rounded;
+  }
+  if (c.contains('data') || c.contains('math') || c.contains('stat') || c.contains('ai') || c.contains('ml')) {
+    return Icons.analytics_outlined;
+  }
+  if (c.contains('lang') || c.contains('english') || c.contains('bangla') || c.contains('write')) {
+    return Icons.translate_rounded;
+  }
+  if (c.contains('business') || c.contains('market') || c.contains('finance')) {
+    return Icons.trending_up_rounded;
+  }
+  if (c.contains('science') || c.contains('physic') || c.contains('chem') || c.contains('bio')) {
+    return Icons.science_outlined;
+  }
+  return Icons.menu_book_rounded;
+}
+
+/// Crafted Quiet Study Notebook course card with a category emblem tile,
+/// clear scannable hierarchy, tabular metrics, and smooth subtle depth.
 class CourseSummaryCard extends StatelessWidget {
   const CourseSummaryCard({
     super.key,
@@ -30,6 +54,7 @@ class CourseSummaryCard extends StatelessWidget {
     final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
     final wash = colors.washForCategory(course.category);
+    final isDone = (progressPercent ?? 0) >= 100;
 
     return Semantics(
       button: true,
@@ -46,32 +71,64 @@ class CourseSummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    // Tonal category emblem tile — instant offline visual anchor.
                     Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: spacing.sm,
-                        vertical: spacing.xs / 2 + 1,
-                      ),
+                      width: 48,
+                      height: 48,
                       decoration: ShapeDecoration(
                         color: wash,
-                        shape: shapes.pillShape(),
+                        shape: shapes.controlShape(),
                       ),
-                      child: Text(
-                        course.category,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.inkPrimary,
-                          fontWeight: FontWeight.w600,
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          iconForCategory(course.category),
+                          size: 22,
+                          color: isDone ? colors.statusSynced : colors.primary,
                         ),
                       ),
                     ),
-                    SizedBox(width: spacing.sm),
+                    SizedBox(width: spacing.md),
                     Expanded(
-                      child: Text(
-                        course.level,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.inkSecondary,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: spacing.sm,
+                            runSpacing: spacing.xs / 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                course.category,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                course.level,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.inkSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: spacing.xs / 2),
+                          Text(
+                            course.title,
+                            style: textTheme.titleMedium,
+                          ),
+                          SizedBox(height: spacing.xs / 2),
+                          Text(
+                            course.instructorName.isEmpty
+                                ? 'Instructor'
+                                : course.instructorName,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.inkSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (onToggleBookmark != null)
@@ -80,21 +137,27 @@ class CourseSummaryCard extends StatelessWidget {
                         label: course.isBookmarked
                             ? 'Remove bookmark'
                             : 'Save course',
-                        child: InkWell(
-                          onTap: onToggleBookmark,
-                          customBorder: shapes.pillShape(),
-                          child: SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Center(
-                              child: Icon(
-                                course.isBookmarked
-                                    ? Icons.bookmark_rounded
-                                    : Icons.bookmark_outline_rounded,
-                                size: 20,
-                                color: course.isBookmarked
-                                    ? colors.primary
-                                    : colors.inkSecondary,
+                        child: Material(
+                          color: course.isBookmarked
+                              ? colors.primarySoft
+                              : colors.surfaceMuted,
+                          shape: shapes.pillShape(),
+                          child: InkWell(
+                            onTap: onToggleBookmark,
+                            customBorder: shapes.pillShape(),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Center(
+                                child: Icon(
+                                  course.isBookmarked
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_outline_rounded,
+                                  size: 19,
+                                  color: course.isBookmarked
+                                      ? colors.primary
+                                      : colors.inkSecondary,
+                                ),
                               ),
                             ),
                           ),
@@ -102,75 +165,8 @@ class CourseSummaryCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                SizedBox(height: spacing.xs + 2),
-                Text(course.title, style: textTheme.titleMedium),
-                SizedBox(height: spacing.xs),
-                Wrap(
-                  spacing: spacing.md,
-                  runSpacing: spacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      course.instructorName.isEmpty
-                          ? 'Instructor'
-                          : course.instructorName,
-                      style: textTheme.bodySmall,
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        ExcludeSemantics(
-                          child: Icon(
-                            Icons.menu_book_outlined,
-                            size: 14,
-                            color: colors.inkSecondary,
-                          ),
-                        ),
-                        SizedBox(width: spacing.xs),
-                        Text(
-                          course.lessonCount == 1
-                              ? '1 lesson'
-                              : '${course.lessonCount} lessons',
-                          style: textTheme.bodySmall?.copyWith(
-                            fontFeatures: AppTypography.tabularFigures,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (course.ratingAverage != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          ExcludeSemantics(
-                            child: Icon(
-                              Icons.star_rounded,
-                              size: 15,
-                              color: colors.accent,
-                            ),
-                          ),
-                          SizedBox(width: spacing.xs / 2),
-                          Text(
-                            course.ratingAverage!.toStringAsFixed(1),
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colors.inkPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: AppTypography.tabularFigures,
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (progressPercent == null)
-                      Text(
-                        course.isFree ? 'Free' : '${course.price} BDT',
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
-                          fontFeatures: AppTypography.tabularFigures,
-                        ),
-                      ),
-                  ],
-                ),
+                SizedBox(height: spacing.md),
                 if (progressPercent != null) ...<Widget>[
-                  SizedBox(height: spacing.md),
                   Row(
                     children: <Widget>[
                       Expanded(
@@ -178,28 +174,116 @@ class CourseSummaryCard extends StatelessWidget {
                           borderRadius: shapes.pillRadius,
                           child: LinearProgressIndicator(
                             value: (progressPercent! / 100).clamp(0.0, 1.0),
-                            minHeight: 5,
+                            minHeight: 6,
                             backgroundColor: colors.surfaceMuted,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              progressPercent! >= 100
-                                  ? colors.statusSynced
-                                  : colors.primary,
+                              isDone ? colors.statusSynced : colors.primary,
                             ),
                           ),
                         ),
                       ),
-                      SizedBox(width: spacing.sm),
+                      SizedBox(width: spacing.md),
+                      if (isDone) ...<Widget>[
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.check_circle_rounded,
+                            size: 14,
+                            color: colors.statusSynced,
+                          ),
+                        ),
+                        SizedBox(width: spacing.xs),
+                        Text(
+                          'Done',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.statusSynced,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          '$progressPercent%',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colors.inkPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: spacing.sm),
+                ],
+                Row(
+                  children: <Widget>[
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.menu_book_outlined,
+                        size: 14,
+                        color: colors.inkSecondary,
+                      ),
+                    ),
+                    SizedBox(width: spacing.xs),
+                    Text(
+                      course.lessonCount == 1
+                          ? '1 lesson'
+                          : '${course.lessonCount} lessons',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colors.inkSecondary,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
+                    ),
+                    if (course.ratingAverage != null) ...<Widget>[
+                      SizedBox(width: spacing.md),
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: colors.accent,
+                        ),
+                      ),
+                      SizedBox(width: spacing.xs / 2),
                       Text(
-                        '$progressPercent%',
+                        course.ratingAverage!.toStringAsFixed(1),
                         style: textTheme.labelSmall?.copyWith(
-                          color: colors.inkSecondary,
-                          fontWeight: FontWeight.w600,
+                          color: colors.inkPrimary,
+                          fontWeight: FontWeight.w700,
                           fontFeatures: AppTypography.tabularFigures,
                         ),
                       ),
                     ],
-                  ),
-                ],
+                    const Spacer(),
+                    if (progressPercent == null)
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: spacing.sm + 2,
+                          vertical: spacing.xs / 2 + 1,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: course.isFree
+                              ? colors.primarySoft
+                              : colors.surfaceMuted,
+                          shape: shapes.pillShape(),
+                        ),
+                        child: Text(
+                          course.isFree ? 'Free' : '${course.price} BDT',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: course.isFree
+                                ? colors.primary
+                                : colors.inkPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
+                        ),
+                      )
+                    else
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: colors.inkSecondary,
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

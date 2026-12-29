@@ -297,20 +297,44 @@ class _HistoryRowCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: ShapeDecoration(
-                    color: wash,
-                    shape: shapes.controlShape(),
-                  ),
-                  child: ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      size: 26,
-                      color: progress.isCompleted
-                          ? colors.statusSynced
-                          : colors.primary,
+                // 16:9 mini-thumbnail with embedded progress micro-bar.
+                ClipRRect(
+                  borderRadius: shapes.controlRadius,
+                  child: SizedBox(
+                    width: 80,
+                    height: 54,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: <Widget>[
+                        Positioned.fill(
+                          child: ColoredBox(color: wash),
+                        ),
+                        ExcludeSemantics(
+                          child: Icon(
+                            icon,
+                            size: 26,
+                            color: progress.isCompleted
+                                ? colors.statusSynced
+                                : colors.primary,
+                          ),
+                        ),
+                        if (ratio > 0)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              minHeight: 4,
+                              backgroundColor: colors.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                progress.isCompleted
+                                    ? colors.statusSynced
+                                    : colors.primary,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -327,23 +351,7 @@ class _HistoryRowCard extends StatelessWidget {
                           color: colors.inkSecondary,
                         ),
                       ),
-                      if (ratio > 0) ...<Widget>[
-                        SizedBox(height: spacing.sm),
-                        ClipRRect(
-                          borderRadius: shapes.pillRadius,
-                          child: LinearProgressIndicator(
-                            value: ratio,
-                            minHeight: 4,
-                            backgroundColor: colors.surfaceMuted,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              progress.isCompleted
-                                  ? colors.statusSynced
-                                  : colors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                      SizedBox(height: spacing.xs),
+                      SizedBox(height: spacing.xs + 2),
                       Row(
                         children: <Widget>[
                           if (progress.isCompleted) ...<Widget>[
@@ -362,7 +370,7 @@ class _HistoryRowCard extends StatelessWidget {
                               color: progress.isCompleted
                                   ? colors.statusSynced
                                   : colors.primary,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontFeatures: AppTypography.tabularFigures,
                             ),
                           ),
@@ -376,6 +384,14 @@ class _HistoryRowCard extends StatelessWidget {
                         ],
                       ),
                     ],
+                  ),
+                ),
+                SizedBox(width: spacing.xs),
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: colors.inkSecondary,
                   ),
                 ),
               ],
