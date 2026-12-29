@@ -4,8 +4,6 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../domain/entities/course.dart';
-import '../../domain/entities/progress.dart';
-import 'sync_status_chip.dart';
 
 /// Editorial Daylight Study course card with category wash strip and progress bar.
 class CourseSummaryCard extends StatelessWidget {
@@ -78,20 +76,15 @@ class CourseSummaryCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: spacing.sm),
-                    if (!hasPendingSync)
-                      Flexible(
-                        child: Text(
-                          course.level,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.inkSecondary,
-                          ),
+                    Flexible(
+                      child: Text(
+                        course.level,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.inkSecondary,
                         ),
                       ),
+                    ),
                     const Spacer(),
-                    if (hasPendingSync) ...<Widget>[
-                      const SyncStatusChip(state: SyncBadgeState.pending),
-                      if (onToggleBookmark != null) SizedBox(width: spacing.xs),
-                    ],
                     if (onToggleBookmark != null)
                       Semantics(
                         button: true,

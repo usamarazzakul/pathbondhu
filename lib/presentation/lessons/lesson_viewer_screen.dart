@@ -14,7 +14,6 @@ import '../../domain/entities/progress.dart';
 import '../courses/course_detail_screen.dart';
 import '../shared/state_views.dart';
 import '../shared/study_top_bar.dart';
-import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
 import '../state/preferences_notifier.dart';
@@ -209,9 +208,6 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
             : repoProgress;
         final completed =
             _optimisticCompleted ?? (progress?.isCompleted ?? false);
-        final isPending =
-            _optimisticPending || (progress?.isPendingSync ?? false);
-        final badge = isPending ? SyncBadgeState.pending : SyncBadgeState.synced;
         final hasMedia =
             lesson.type == 'video' ||
             lesson.type == 'audio' ||
@@ -224,7 +220,6 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
           appBar: StudyTopBar(
             title: lesson.title,
             subtitle: 'Lesson ${idx + 1} of $totalLessons · $typeLabel',
-            actions: <Widget>[SyncStatusChip(state: badge)],
           ),
           body: Center(
             child: ConstrainedBox(
@@ -737,8 +732,6 @@ class _NoteCard extends StatelessWidget {
                 _formatNoteTime(note.createdAt, now),
                 style: textTheme.labelSmall,
               ),
-              if (note.isPendingSync)
-                const SyncStatusChip(state: SyncBadgeState.pending),
             ],
           ),
           SizedBox(height: spacing.sm),

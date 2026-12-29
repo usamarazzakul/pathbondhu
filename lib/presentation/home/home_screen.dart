@@ -16,7 +16,6 @@ import '../shared/course_card.dart';
 import '../shared/progress_ring.dart';
 import '../shared/state_views.dart';
 import '../shared/study_top_bar.dart';
-import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/auth_notifier.dart';
 import '../state/courses_notifier.dart';
@@ -314,14 +313,6 @@ class _HomeHeader extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (badgeState != SyncBadgeState.synced) ...<Widget>[
-              SyncStatusChip(
-                state: badgeState,
-                pendingCount: pendingCount,
-                onTap: onSyncTap,
-              ),
-              SizedBox(width: spacing.sm),
-            ],
             StudyCircleIconButton(
               icon: Icons.notifications_none_rounded,
               tooltip: 'Notifications',
@@ -374,8 +365,6 @@ class _ContinueHeroCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (item.hasPendingSync)
-                const SyncStatusChip(state: SyncBadgeState.pending),
             ],
           ),
           SizedBox(height: spacing.md),
@@ -464,7 +453,6 @@ class _StudySnapshotStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
-    final hasPending = pendingSyncCount > 0;
 
     return IntrinsicHeight(
       child: Row(
@@ -490,22 +478,13 @@ class _StudySnapshotStrip extends StatelessWidget {
           ),
           SizedBox(width: spacing.sm),
           Expanded(
-            child: hasPending
-                ? _SnapshotTile(
-                    label: 'Waiting',
-                    value: '$pendingSyncCount',
-                    icon: Icons.cloud_upload_outlined,
-                    accentColor: colors.statusPending,
-                    borderColor: colors.statusPending,
-                    onTap: onPendingTap,
-                  )
-                : _SnapshotTile(
-                    label: 'In progress',
-                    value: '${(enrolledCount - completedCount).clamp(0, enrolledCount)}',
-                    icon: Icons.play_circle_outline_rounded,
-                    accentColor: colors.primary,
-                    onTap: onEnrolledTap,
-                  ),
+            child: _SnapshotTile(
+              label: 'In progress',
+              value: '${(enrolledCount - completedCount).clamp(0, enrolledCount)}',
+              icon: Icons.play_circle_outline_rounded,
+              accentColor: colors.primary,
+              onTap: onEnrolledTap,
+            ),
           ),
         ],
       ),
@@ -519,7 +498,6 @@ class _SnapshotTile extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.accentColor,
-    this.borderColor,
     this.onTap,
   });
 
@@ -527,7 +505,6 @@ class _SnapshotTile extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color accentColor;
-  final Color? borderColor;
   final VoidCallback? onTap;
 
   @override
@@ -566,9 +543,7 @@ class _SnapshotTile extends StatelessWidget {
       label: '$label: $value',
       child: Material(
         color: colors.surface,
-        shape: shapes.cardShape(
-          side: BorderSide(color: borderColor ?? colors.border),
-        ),
+        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
         child: onTap == null
             ? body
             : InkWell(

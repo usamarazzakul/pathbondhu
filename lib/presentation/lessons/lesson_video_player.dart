@@ -41,7 +41,8 @@ class LessonVideoPlayer extends ConsumerStatefulWidget {
   ConsumerState<LessonVideoPlayer> createState() => _LessonVideoPlayerState();
 }
 
-class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer> {
+class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
+    with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   LessonPlayback? _playback;
   bool _loading = true;
@@ -55,8 +56,26 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lastSavedSec = widget.initialResumeSeconds;
     unawaited(_initPlayback());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _saveCurrentPosition();
+    }
+  }
+
+  void _saveCurrentPosition() {
+    final pos = _controller?.value.position.inSeconds ?? _lastSavedSec;
+    if (pos > 0 && pos != _lastSavedSec) {
+      _lastSavedSec = pos;
+      widget.onSavePosition(pos);
+    }
   }
 
   @override
@@ -76,11 +95,9 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _saveCurrentPosition();
     final ctrl = _controller;
-    final pos = ctrl?.value.position.inSeconds ?? _lastSavedSec;
-    if (pos > 0 && pos != _lastSavedSec) {
-      widget.onSavePosition(pos);
-    }
     ctrl?.removeListener(_onTick);
     unawaited(ctrl?.dispose());
     super.dispose();

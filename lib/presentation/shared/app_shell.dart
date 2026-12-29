@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
-import '../state/app_providers.dart';
 import '../state/preferences_notifier.dart';
 import 'offline_banner.dart';
 import 'window_size.dart';
@@ -46,7 +45,7 @@ class AdaptiveAppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sizeClass = windowSizeClassFor(MediaQuery.sizeOf(context).width);
-    final pendingCount = ref.watch(pendingSyncCountProvider).value ?? 0;
+    const pendingCount = 0;
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final content = Column(
@@ -159,9 +158,7 @@ class _FloatingNavDock extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   selected: i == currentIndex,
-                  label: i == 3 && pendingCount > 0
-                      ? '${tabs[i].label}, $pendingCount pending sync'
-                      : tabs[i].label,
+                  label: tabs[i].label,
                   child: InkWell(
                     onTap: () => onSelect(i),
                     customBorder: shapes.pillShape(),

@@ -14,7 +14,6 @@ import '../../domain/entities/progress.dart';
 import '../shared/progress_ring.dart';
 import '../shared/state_views.dart';
 import '../shared/study_top_bar.dart';
-import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
 import '../state/preferences_notifier.dart';
@@ -793,7 +792,6 @@ class _TimelineLessonRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     final completed = progress?.isCompleted ?? false;
-    final pending = progress?.isPendingSync ?? false;
     final showPreview = lesson.isPreview && !isEnrolled && !completed;
     final typeLabel = _lessonTypeLabel(lesson.type);
     final durationLabel = _formatDuration(lesson.durationSeconds);
@@ -807,7 +805,6 @@ class _TimelineLessonRow extends StatelessWidget {
       if (!completed && isNext) 'Next up',
       if (showPreview) 'Free preview',
       if (lesson.isLocked) 'Locked, enroll to unlock',
-      if (pending) 'Pending sync',
     ];
 
     final cardColor = lesson.isLocked
@@ -933,10 +930,6 @@ class _TimelineLessonRow extends StatelessWidget {
                                     icon: Icons.lock_outline_rounded,
                                     label: 'Enroll to unlock',
                                     color: colors.inkSecondary,
-                                  ),
-                                if (pending)
-                                  const SyncStatusChip(
-                                    state: SyncBadgeState.pending,
                                   ),
                               ],
                             ),

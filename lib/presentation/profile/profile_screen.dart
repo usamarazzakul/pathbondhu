@@ -11,7 +11,6 @@ import '../../app/theme/app_typography.dart';
 import '../../core/network/connectivity_service.dart';
 import '../../domain/entities/progress.dart';
 import '../shared/study_top_bar.dart';
-import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/auth_notifier.dart';
 import '../state/courses_notifier.dart';
@@ -619,7 +618,6 @@ class _SyncPreviewCard extends StatelessWidget {
             runSpacing: spacing.sm,
             children: <Widget>[
               Text('Offline sync', style: textTheme.titleMedium),
-              SyncStatusChip(state: badgeState, pendingCount: pending),
             ],
           ),
           SizedBox(height: spacing.md),

@@ -15,7 +15,6 @@ import '../../domain/entities/course.dart';
 import '../../domain/entities/progress.dart';
 import '../shared/state_views.dart';
 import '../shared/study_top_bar.dart';
-import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 
 /// Offline-first hub listing all cached lesson notes with search and deep-links.
@@ -373,8 +372,6 @@ class _NoteHubCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (item.note.isPendingSync)
-                      const SyncStatusChip(state: SyncBadgeState.pending),
                   ],
                 ),
                 SizedBox(height: spacing.md),
