@@ -1,63 +1,64 @@
 import 'package:flutter/material.dart';
 
 /// Tier-1 design primitives named by measured perceptual value.
+/// Palette: Oxford Cobalt + Neutral Alabaster / Graphite + Burnished Gold.
 /// Only files under `lib/app/theme/` may reference these directly.
 abstract final class ThemePrimitives {
-  // Light paper & ink neutrals (approximate lightness suffix).
+  // Light paper & neutral stone-ink surfaces.
   static const Color neutral100 = Color(0xFFFFFFFF);
-  static const Color neutral97 = Color(0xFFF6F8FB);
-  static const Color neutral93 = Color(0xFFEDF2F7);
-  static const Color neutral87 = Color(0xFFD7E0EA);
-  static const Color neutral39 = Color(0xFF475467);
-  static const Color neutral12 = Color(0xFF101828);
-  static const Color neutralShadow = Color(0x140E2A2A);
+  static const Color neutral97 = Color(0xFFF7F8FA);
+  static const Color neutral93 = Color(0xFFECEEF3);
+  static const Color neutral87 = Color(0xFFDCDFE8);
+  static const Color neutral39 = Color(0xFF525866);
+  static const Color neutral12 = Color(0xFF12141A);
+  static const Color neutralShadow = Color(0x120F172A);
 
-  // Dark slate neutrals (hand-authored, never auto-inverted).
-  static const Color slate08 = Color(0xFF0E141B);
-  static const Color slate13 = Color(0xFF161F2A);
-  static const Color slate16 = Color(0xFF1B2634);
-  static const Color slate19 = Color(0xFF222E3D);
-  static const Color slate29 = Color(0xFF334255);
-  static const Color slate72 = Color(0xFFB3C0D1);
-  static const Color slate94 = Color(0xFFF2F5F9);
-  static const Color slateShadow = Color(0x40000000);
+  // Dark neutral graphite surfaces (clean charcoal, never green-tinted).
+  static const Color slate08 = Color(0xFF0E1015);
+  static const Color slate13 = Color(0xFF161920);
+  static const Color slate16 = Color(0xFF1C2029);
+  static const Color slate19 = Color(0xFF232833);
+  static const Color slate29 = Color(0xFF313847);
+  static const Color slate72 = Color(0xFFB4BCCB);
+  static const Color slate94 = Color(0xFFF2F4F8);
+  static const Color slateShadow = Color(0x52000000);
 
-  // Academic teal primary tones.
-  static const Color teal28 = Color(0xFF0F5C5C);
-  static const Color teal22 = Color(0xFF0A4444);
-  static const Color teal17 = Color(0xFF0B3F3F);
-  static const Color teal92 = Color(0xFFE3F1F0);
-  static const Color teal84 = Color(0xFFC5DFDD);
-  static const Color teal68 = Color(0xFF5DC2BD);
-  static const Color teal18 = Color(0xFF123436);
+  // Primary academic accent: Oxford Cobalt / Royal Ink Blue.
+  static const Color teal28 = Color(0xFF1E40AF); // primary light
+  static const Color teal22 = Color(0xFF172F82); // primary pressed
+  static const Color teal17 = Color(0xFF172554); // hero surface light
+  static const Color teal92 = Color(0xFFE8EEFC); // primary soft light
+  static const Color teal84 = Color(0xFFC7D5F7); // on hero muted light
+  static const Color teal68 = Color(0xFF7FA6FF); // primary dark
+  static const Color teal18 = Color(0xFF1A2540); // hero & primary soft dark
 
-  // Warm amber highlight & pending sync tones.
-  static const Color amber38 = Color(0xFFB45309);
-  static const Color amber42 = Color(0xFFC86D1F);
-  static const Color amber93 = Color(0xFFFEF3E2);
-  static const Color amber74 = Color(0xFFF5B75B);
-  static const Color amber20 = Color(0xFF3B2811);
+  // Highlight / bookmark ribbon accent: Burnished Gold.
+  static const Color amber38 = Color(0xFF9A5B04); // pending light (>=4.5 on soft)
+  static const Color amber42 = Color(0xFFA16207); // accent light
+  static const Color amber93 = Color(0xFFFAF3E0); // soft gold light
+  static const Color amber74 = Color(0xFFEEC25E); // accent / pending dark
+  static const Color amber20 = Color(0xFF332914); // soft gold dark
 
-  // Soft category editorial washes (light & dark pairs).
-  static const Color indigo94 = Color(0xFFEEF2FF);
-  static const Color indigo22 = Color(0xFF1E2942);
-  static const Color sage93 = Color(0xFFECF7F2);
-  static const Color sage21 = Color(0xFF143129);
-  static const Color sand94 = Color(0xFFFCF3E6);
-  static const Color sand22 = Color(0xFF352816);
-  static const Color rose94 = Color(0xFFFDEDED);
-  static const Color rose22 = Color(0xFF3B1B1D);
+  // Refined editorial category washes (balanced light & dark pairs).
+  static const Color indigo94 = Color(0xFFECEFFA);
+  static const Color indigo22 = Color(0xFF1F273B);
+  static const Color sage93 = Color(0xFFEDF5F0);
+  static const Color sage21 = Color(0xFF1B2B23);
+  static const Color sand94 = Color(0xFFF8F3E8);
+  static const Color sand22 = Color(0xFF2D271B);
+  static const Color rose94 = Color(0xFFF9EEEE);
+  static const Color rose22 = Color(0xFF332023);
 
-  // Sync / outcome tones (all verified for AA contrast).
-  static const Color green30 = Color(0xFF157347);
-  static const Color green92 = Color(0xFFE7F5EE);
-  static const Color green72 = Color(0xFF66D19E);
-  static const Color green19 = Color(0xFF113323);
+  // Semantic outcome tones (all verified >= 4.5:1 AA contrast).
+  static const Color green30 = Color(0xFF166534);
+  static const Color green92 = Color(0xFFE7F4EC);
+  static const Color green72 = Color(0xFF63D48B);
+  static const Color green19 = Color(0xFF132E1E);
 
-  static const Color red34 = Color(0xFFB42318);
-  static const Color red93 = Color(0xFFFCECEB);
-  static const Color red74 = Color(0xFFF28B82);
-  static const Color red20 = Color(0xFF3E1816);
+  static const Color red34 = Color(0xFFB91C1C);
+  static const Color red93 = Color(0xFFFCECEC);
+  static const Color red74 = Color(0xFFF48787);
+  static const Color red20 = Color(0xFF3A1A1A);
 
   // Font families bundled in `assets/fonts/`.
   static const String displayFont = 'SpaceGrotesk';
