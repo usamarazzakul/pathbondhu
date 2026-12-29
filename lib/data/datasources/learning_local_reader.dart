@@ -46,10 +46,22 @@ final class LearningLocalReader {
           pendingIds.contains(course.id);
 
       LessonEntity? resume;
+      DateTime? latestAt;
       for (final l in lessons) {
-        if (!(progressByLesson[l.id]?.isCompleted ?? false)) {
+        final p = progressByLesson[l.id];
+        if (p == null || p.isCompleted) continue;
+        if (p.positionSeconds > 0 &&
+            (latestAt == null || p.clientUpdatedAt.isAfter(latestAt))) {
+          latestAt = p.clientUpdatedAt;
           resume = l;
-          break;
+        }
+      }
+      if (resume == null) {
+        for (final l in lessons) {
+          if (!(progressByLesson[l.id]?.isCompleted ?? false)) {
+            resume = l;
+            break;
+          }
         }
       }
       resume ??= lessons.isNotEmpty ? lessons.first : null;

@@ -141,8 +141,11 @@ class HomeScreen extends ConsumerWidget {
                     );
                   }
                   final hero = items.firstWhere(
-                    (i) => !i.isCompleted,
-                    orElse: () => items.first,
+                    (i) => !i.isCompleted && i.lastPositionSeconds > 0,
+                    orElse: () => items.firstWhere(
+                      (i) => !i.isCompleted,
+                      orElse: () => items.first,
+                    ),
                   );
                   final completedCount =
                       items.where((i) => i.isCompleted).length;
@@ -311,12 +314,14 @@ class _HomeHeader extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SyncStatusChip(
-              state: badgeState,
-              pendingCount: pendingCount,
-              onTap: onSyncTap,
-            ),
-            SizedBox(width: spacing.sm),
+            if (badgeState != SyncBadgeState.synced) ...<Widget>[
+              SyncStatusChip(
+                state: badgeState,
+                pendingCount: pendingCount,
+                onTap: onSyncTap,
+              ),
+              SizedBox(width: spacing.sm),
+            ],
             StudyCircleIconButton(
               icon: Icons.notifications_none_rounded,
               tooltip: 'Notifications',
@@ -426,7 +431,13 @@ class _ContinueHeroCard extends StatelessWidget {
             icon: const ExcludeSemantics(
               child: Icon(Icons.play_arrow_rounded),
             ),
-            label: Text(item.isCompleted ? 'Review course' : 'Resume lesson'),
+            label: Text(
+              item.isCompleted
+                  ? 'Review course'
+                  : (item.lastPositionSeconds > 0
+                        ? 'Resume at ${(item.lastPositionSeconds ~/ 60).toString().padLeft(2, '0')}:${(item.lastPositionSeconds % 60).toString().padLeft(2, '0')}'
+                        : 'Resume lesson'),
+            ),
           ),
         ],
       ),
@@ -479,18 +490,22 @@ class _StudySnapshotStrip extends StatelessWidget {
           ),
           SizedBox(width: spacing.sm),
           Expanded(
-            child: _SnapshotTile(
-              label: 'Pending sync',
-              value: '$pendingSyncCount',
-              icon: hasPending
-                  ? Icons.cloud_upload_outlined
-                  : Icons.cloud_done_outlined,
-              accentColor: hasPending
-                  ? colors.statusPending
-                  : colors.inkSecondary,
-              borderColor: hasPending ? colors.statusPending : colors.border,
-              onTap: onPendingTap,
-            ),
+            child: hasPending
+                ? _SnapshotTile(
+                    label: 'Waiting',
+                    value: '$pendingSyncCount',
+                    icon: Icons.cloud_upload_outlined,
+                    accentColor: colors.statusPending,
+                    borderColor: colors.statusPending,
+                    onTap: onPendingTap,
+                  )
+                : _SnapshotTile(
+                    label: 'In progress',
+                    value: '${(enrolledCount - completedCount).clamp(0, enrolledCount)}',
+                    icon: Icons.play_circle_outline_rounded,
+                    accentColor: colors.primary,
+                    onTap: onEnrolledTap,
+                  ),
           ),
         ],
       ),

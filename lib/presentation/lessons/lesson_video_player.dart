@@ -134,7 +134,7 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer> {
       final resume = widget.initialResumeSeconds > playback.resumeAtSeconds
           ? widget.initialResumeSeconds
           : playback.resumeAtSeconds;
-      if (resume > 0 && ctrl.value.duration.inSeconds > resume) {
+      if (resume > 0 && resume < ctrl.value.duration.inSeconds - 1) {
         await ctrl.seekTo(Duration(seconds: resume)); // media-seek
       }
       if (_speed != 1.0) {
@@ -174,7 +174,11 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer> {
       _lastReportedSec = sec;
       widget.onPositionChanged?.call(sec);
     }
-    if (!ctrl.value.isPlaying && sec > 0 && (sec - _lastSavedSec).abs() >= 3) {
+    final delta = (sec - _lastSavedSec).abs();
+    final shouldSave =
+        (!ctrl.value.isPlaying && sec > 0 && delta >= 1) ||
+        (ctrl.value.isPlaying && sec > 0 && delta >= 5);
+    if (shouldSave) {
       _lastSavedSec = sec;
       widget.onSavePosition(sec);
     }

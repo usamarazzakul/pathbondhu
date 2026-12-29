@@ -101,6 +101,16 @@ final class SyncRepositoryImpl implements SyncRepository {
     final syncedIds = <String>[];
     final byId = <String, int>{for (final m in batch) m.mutationId: m.retryCount};
 
+    const permanentCodes = <String>{
+      'NOT_ENROLLED',
+      'FORBIDDEN',
+      'NOT_FOUND',
+      'VALIDATION_ERROR',
+      'INVALID_JSON',
+      'ALREADY_ENROLLED',
+      'ACCOUNT_DISABLED',
+    };
+
     for (final item in results) {
       final id = item['mutationId']?.toString() ?? '';
       final status = item['status']?.toString() ?? '';
@@ -108,12 +118,19 @@ final class SyncRepositoryImpl implements SyncRepository {
       if (status == SyncEnums.pushApplied || status == SyncEnums.pushConflict) {
         syncedIds.add(id);
       } else {
-        final delay = Backoff.compute(byId[id] ?? 0);
         final err = LearningDto.asMap(item['error']);
+        final code = err['code']?.toString().toUpperCase() ?? '';
+        final msg = err['message']?.toString() ?? 'Sync failed';
+        if (permanentCodes.contains(code) ||
+            msg.toLowerCase().contains('enroll in this course')) {
+          syncedIds.add(id);
+          continue;
+        }
+        final delay = Backoff.compute(byId[id] ?? 0);
         await _outbox.markFailed(
           mutationId: id,
           nextRetryAtMs: _clock.now().add(delay).millisecondsSinceEpoch,
-          errorMessage: err['message']?.toString() ?? 'Sync failed',
+          errorMessage: msg,
         );
       }
     }

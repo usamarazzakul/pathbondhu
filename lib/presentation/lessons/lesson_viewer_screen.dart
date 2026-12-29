@@ -247,12 +247,22 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                       },
                       onSavePosition: (sec) {
                         _positionSec.value = sec;
+                        if (!bundle.course.isEnrolled) return;
                         unawaited(
-                          lessonRepo.saveLessonProgress(
-                            lessonId: lesson.id,
-                            positionSeconds: sec,
-                            completed: completed,
-                          ),
+                          lessonRepo
+                              .saveLessonProgress(
+                                lessonId: lesson.id,
+                                positionSeconds: sec,
+                                completed: completed,
+                              )
+                              .then((_) {
+                                if (mounted) {
+                                  ref.invalidate(myCoursesProvider);
+                                  ref.invalidate(
+                                    courseDetailProvider(widget.courseId),
+                                  );
+                                }
+                              }),
                         );
                       },
                     ),
@@ -263,16 +273,26 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                     _ArticleReaderCard(content: lesson.content!),
                     SizedBox(height: spacing.lg),
                   ],
-                  _CompleteLessonButton(
-                    completed: completed,
-                    saving: _saving,
-                    onPressed: () {
-                      final resumeSec = _positionSec.value > 0
-                          ? _positionSec.value
-                          : (progress?.positionSeconds ?? 0);
-                      unawaited(_markComplete(!completed, resumeSec));
-                    },
-                  ),
+                  if (bundle.course.isEnrolled)
+                    _CompleteLessonButton(
+                      completed: completed,
+                      saving: _saving,
+                      onPressed: () {
+                        final resumeSec = _positionSec.value > 0
+                            ? _positionSec.value
+                            : (progress?.positionSeconds ?? 0);
+                        unawaited(_markComplete(!completed, resumeSec));
+                      },
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          context.push('/course/${widget.courseId}'),
+                      icon: const ExcludeSemantics(
+                        child: Icon(Icons.lock_open_rounded),
+                      ),
+                      label: const Text('Enroll to track progress'),
+                    ),
                   SizedBox(height: spacing.md),
                   _LessonNavBar(
                     prevLesson: prevLesson,
