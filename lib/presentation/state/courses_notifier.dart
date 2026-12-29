@@ -85,6 +85,15 @@ class SyncController extends Notifier<SyncDiagnostics> {
         unawaited(syncNow());
       }
     });
+    final ws = ref.read(wsClientProvider);
+    final frameSub = ws.frames.listen((frame) {
+      if (frame.type == 'sync.changed') unawaited(syncNow());
+    });
+    final statusSub = ws.statuses.listen((_) => unawaited(_refreshDiagnostics()));
+    ref.onDispose(() {
+      unawaited(frameSub.cancel());
+      unawaited(statusSub.cancel());
+    });
     unawaited(_refreshDiagnostics());
     return const SyncDiagnostics(
       isOnline: true,

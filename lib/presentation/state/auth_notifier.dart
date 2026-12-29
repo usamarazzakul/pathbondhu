@@ -13,7 +13,12 @@ class AuthNotifier extends AsyncNotifier<UserEntity?> {
   Future<UserEntity?> build() async {
     final result = await ref.read(authRepositoryProvider).restoreSession();
     return switch (result) {
-      Ok<UserEntity?>(:final value) => value,
+      Ok<UserEntity?>(:final value) => () {
+        if (value != null) {
+          unawaited(ref.read(wsClientProvider).connect());
+        }
+        return value;
+      }(),
       Err<UserEntity?>() => null,
     };
   }
