@@ -310,7 +310,7 @@ class _VideoDeckCard extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: ClipRRect(
         borderRadius: shapes.cardRadius,
@@ -482,7 +482,7 @@ class _MediaLoadingCard extends StatelessWidget {
     final card = DecoratedBox(
       decoration: ShapeDecoration(
         color: colors.surfaceMuted,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: body,
     );
@@ -521,7 +521,7 @@ class _MediaFallbackCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.xl),
       decoration: ShapeDecoration(
         color: colors.surfaceMuted,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

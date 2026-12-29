@@ -18,7 +18,7 @@ import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
 import '../state/preferences_notifier.dart';
 
-/// Searchable, filterable course catalog backed by SQLite cache when offline.
+/// Minimalist searchable, sortable course catalog with lazy SliverList.
 class ExploreScreen extends ConsumerStatefulWidget {
   const ExploreScreen({super.key});
 
@@ -145,7 +145,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       children: <Widget>[
         StudyTopBar(
           title: 'Explore',
-          subtitle: 'Discover courses to study online or offline',
+          subtitle: 'Find courses to study',
           showBack: false,
           actions: <Widget>[
             StudyCircleIconButton(
@@ -161,89 +161,127 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    spacing.lg,
-                    spacing.md,
-                    spacing.lg,
-                    spacing.dockBottomClearance,
-                  ),
-                  children: <Widget>[
-                    _SearchPillField(
-                      controller: _searchCtrl,
-                      hasText: _draftQuery.isNotEmpty,
-                      onChanged: (v) => _onQueryChanged(v, motion.emphasized),
-                      onSubmitted: _submitQuery,
-                      onClear: _clearSearch,
-                    ),
-                    if (categories.length > 1) ...<Widget>[
-                      SizedBox(height: spacing.md),
-                      _ChipRail(
-                        children: <Widget>[
-                          for (final category in categories)
-                            _SelectPillChip(
-                              label: category,
-                              selected: effectiveCategory == category,
-                              onSelected: () {
+                  slivers: <Widget>[
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        spacing.lg,
+                        spacing.sm,
+                        spacing.lg,
+                        spacing.md,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _SearchPillField(
+                              controller: _searchCtrl,
+                              hasText: _draftQuery.isNotEmpty,
+                              onChanged: (v) =>
+                                  _onQueryChanged(v, motion.emphasized),
+                              onSubmitted: _submitQuery,
+                              onClear: _clearSearch,
+                            ),
+                            if (categories.length > 1) ...<Widget>[
+                              SizedBox(height: spacing.md),
+                              _ChipRail(
+                                children: <Widget>[
+                                  for (final category in categories)
+                                    _SelectPillChip(
+                                      label: category,
+                                      selected: effectiveCategory == category,
+                                      onSelected: () {
+                                        fireHaptic(
+                                          context,
+                                          ref,
+                                          (h) => h.select,
+                                        );
+                                        setState(
+                                          () => _selectedCategory = category,
+                                        );
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ],
+                            SizedBox(height: spacing.sm),
+                            _SortAndCountRow(
+                              selectedSort: sort,
+                              resultCount: catalogAsync.hasValue
+                                  ? filtered.length
+                                  : null,
+                              onSelectSort: (option) {
                                 fireHaptic(context, ref, (h) => h.select);
-                                setState(() => _selectedCategory = category);
+                                ref
+                                    .read(catalogSortProvider.notifier)
+                                    .setSort(option);
                               },
                             ),
-                        ],
-                      ),
-                    ],
-                    SizedBox(height: spacing.sm),
-                    _SortAndCountRow(
-                      selectedSort: sort,
-                      resultCount: catalogAsync.hasValue
-                          ? filtered.length
-                          : null,
-                      onSelectSort: (option) {
-                        fireHaptic(context, ref, (h) => h.select);
-                        ref.read(catalogSortProvider.notifier).setSort(option);
-                      },
-                    ),
-                    if (catalogAsync.isLoading &&
-                        catalogAsync.hasValue) ...<Widget>[
-                      SizedBox(height: spacing.xs),
-                      const LinearProgressIndicator(),
-                    ],
-                    SizedBox(height: spacing.md),
-                    catalogAsync.when(
-                      skipLoadingOnRefresh: true,
-                      skipLoadingOnReload: true,
-                      loading: () => const StateSkeletonList(),
-                      error: (err, _) => StateErrorView(
-                        error: err,
-                        onRetry: () => ref.invalidate(catalogProvider),
-                      ),
-                      data: (_) {
-                        if (filtered.isEmpty) {
-                          return _ExploreEmptyState(
-                            query: query,
-                            selectedCategory: effectiveCategory,
-                            allCategory: _allCategory,
-                            hasActiveFilters: hasActiveFilters,
-                            onRetry: () => ref.invalidate(catalogProvider),
-                            onClearFilters: _clearAllFilters,
-                          );
-                        }
-                        return Column(
-                          children: <Widget>[
-                            for (final course in filtered) ...<Widget>[
-                              CourseSummaryCard(
-                                course: course,
-                                onTap: () => unawaited(
-                                  context.push('/course/${course.id}'),
-                                ),
-                                onToggleBookmark: () =>
-                                    unawaited(_toggleBookmark(course.id)),
-                              ),
-                              SizedBox(height: spacing.md),
+                            if (catalogAsync.isLoading &&
+                                catalogAsync.hasValue) ...<Widget>[
+                              SizedBox(height: spacing.xs),
+                              const LinearProgressIndicator(),
                             ],
                           ],
-                        );
+                        ),
+                      ),
+                    ),
+                    ...catalogAsync.when(
+                      skipLoadingOnRefresh: true,
+                      skipLoadingOnReload: true,
+                      loading: () => const <Widget>[
+                        SliverToBoxAdapter(child: StateSkeletonList()),
+                      ],
+                      error: (err, _) => <Widget>[
+                        SliverToBoxAdapter(
+                          child: StateErrorView(
+                            error: err,
+                            onRetry: () => ref.invalidate(catalogProvider),
+                          ),
+                        ),
+                      ],
+                      data: (_) {
+                        if (filtered.isEmpty) {
+                          return <Widget>[
+                            SliverToBoxAdapter(
+                              child: _ExploreEmptyState(
+                                query: query,
+                                selectedCategory: effectiveCategory,
+                                allCategory: _allCategory,
+                                hasActiveFilters: hasActiveFilters,
+                                onRetry: () => ref.invalidate(catalogProvider),
+                                onClearFilters: _clearAllFilters,
+                              ),
+                            ),
+                          ];
+                        }
+                        return <Widget>[
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              spacing.lg,
+                              0,
+                              spacing.lg,
+                              spacing.dockBottomClearance + spacing.md,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: spacing.md),
+                              itemBuilder: (context, index) {
+                                final course = filtered[index];
+                                return CourseSummaryCard(
+                                  course: course,
+                                  onTap: () => unawaited(
+                                    context.push('/course/${course.id}'),
+                                  ),
+                                  onToggleBookmark: () =>
+                                      unawaited(_toggleBookmark(course.id)),
+                                );
+                              },
+                            ),
+                          ),
+                        ];
                       },
                     ),
                   ],
@@ -288,7 +326,7 @@ class _SearchPillField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: 'Search courses or topics',
           filled: true,
-          fillColor: colors.surface,
+          fillColor: colors.surfaceMuted,
           contentPadding: EdgeInsets.symmetric(
             horizontal: spacing.lg,
             vertical: spacing.md,
@@ -309,11 +347,11 @@ class _SearchPillField extends StatelessWidget {
               : null,
           border: OutlineInputBorder(
             borderRadius: shapes.pillRadius,
-            borderSide: BorderSide(color: colors.border),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: shapes.pillRadius,
-            borderSide: BorderSide(color: colors.border),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: shapes.pillRadius,
@@ -371,9 +409,13 @@ class _SelectPillChip extends StatelessWidget {
           label: Text(label),
           selected: selected,
           materialTapTargetSize: MaterialTapTargetSize.padded,
-          showCheckmark: selected,
-          checkmarkColor: colors.primary,
-          side: BorderSide(color: selected ? colors.primary : colors.border),
+          showCheckmark: false,
+          selectedColor: colors.primary,
+          labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: selected ? colors.onPrimary : colors.inkPrimary,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+          side: BorderSide.none,
           onSelected: (_) => onSelected(),
         ),
       ),

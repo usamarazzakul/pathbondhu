@@ -42,7 +42,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.textContaining("You're offline — showing saved lessons"), findsOneWidget);
+    expect(find.textContaining('Offline. Showing saved lessons'), findsOneWidget);
 
     await tester.pumpWidget(
       _wrap(
@@ -52,7 +52,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.textContaining("You're offline — showing saved lessons"), findsNothing);
+    expect(find.textContaining('Offline. Showing saved lessons'), findsNothing);
   });
 
   testWidgets('StateErrorView hides raw exception and fires retry', (tester) async {

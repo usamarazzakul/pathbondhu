@@ -353,7 +353,7 @@ class _ArticleReaderCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.xl),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -589,7 +589,7 @@ class _StudyNotesSection extends StatelessWidget {
           padding: EdgeInsets.all(spacing.md),
           decoration: ShapeDecoration(
             color: colors.surface,
-            shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+            shape: shapes.cardShape(),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -648,7 +648,7 @@ class _StudyNotesSection extends StatelessWidget {
             padding: EdgeInsets.all(spacing.lg),
             decoration: ShapeDecoration(
               color: colors.surfaceMuted,
-              shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+              shape: shapes.controlShape(),
             ),
             child: Text(
               'No notes yet. Jot down an idea or attach a timestamp while studying.',
@@ -684,7 +684,7 @@ class _NoteCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.md),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+        shape: shapes.controlShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

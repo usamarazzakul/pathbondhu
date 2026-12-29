@@ -75,7 +75,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
-    final shapes = AppShapes.of(context);
     final motion = AppMotion.of(context);
     final textTheme = Theme.of(context).textTheme;
     final shownKeys = _isRegister ? const {'name', 'email', 'password'} : const {'email', 'password'};
@@ -100,9 +99,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   SizedBox(height: spacing.xl),
                   _ModeToggle(isRegister: _isRegister, enabled: !_submitting, onSelect: _setMode),
                   SizedBox(height: spacing.lg),
-                  Container(
-                    padding: EdgeInsets.all(spacing.xl),
-                    decoration: ShapeDecoration(color: colors.surface, shape: shapes.cardShape(side: BorderSide(color: colors.border))),
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: spacing.sm),
                     child: AutofillGroup(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: <Widget>[
                       ExcludeSemantics(child: Icon(Icons.offline_pin_outlined, size: 16, color: colors.inkSecondary)),
                       SizedBox(width: spacing.xs),
-                      Flexible(child: Text('Offline-first study companion · Progress saves locally.', style: textTheme.bodySmall, textAlign: TextAlign.center)),
+                      Flexible(child: Text('Offline-first study companion. Progress saves locally.', style: textTheme.bodySmall, textAlign: TextAlign.center)),
                     ],
                   ),
                 ],
@@ -202,7 +200,7 @@ class _ModeToggle extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return DecoratedBox(
-      decoration: ShapeDecoration(color: colors.surfaceMuted, shape: shapes.pillShape(side: BorderSide(color: colors.border))),
+      decoration: ShapeDecoration(color: colors.surfaceMuted, shape: shapes.pillShape()),
       child: Padding(
         padding: EdgeInsets.all(spacing.xs),
         child: Stack(
@@ -218,8 +216,7 @@ class _ModeToggle extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
                       color: colors.surface,
-                      shape: shapes.pillShape(side: BorderSide(color: colors.border)),
-                      shadows: <BoxShadow>[BoxShadow(color: colors.shadowTint, blurRadius: 8, offset: const Offset(0, 2))],
+                      shape: shapes.pillShape(),
                     ),
                   ),
                 ),

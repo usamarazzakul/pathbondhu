@@ -40,10 +40,7 @@ class StudyTopBar extends StatelessWidget implements PreferredSizeWidget {
           horizontal: spacing.md,
           vertical: spacing.sm,
         ),
-        decoration: BoxDecoration(
-          color: colors.canvas,
-          border: Border(bottom: BorderSide(color: colors.border)),
-        ),
+        decoration: BoxDecoration(color: colors.canvas),
         child: Row(
           children: <Widget>[
             if (leading != null) ...<Widget>[
@@ -106,8 +103,8 @@ class StudyCircleIconButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: colors.surface,
-          shape: shapes.pillShape(side: BorderSide(color: colors.border)),
+          color: colors.surfaceMuted,
+          shape: shapes.pillShape(),
           child: InkWell(
             onTap: onPressed,
             customBorder: shapes.pillShape(),

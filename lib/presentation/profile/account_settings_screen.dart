@@ -282,9 +282,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   padding: EdgeInsets.all(spacing.lg),
                   decoration: ShapeDecoration(
                     color: colors.surface,
-                    shape: shapes.cardShape(
-                      side: BorderSide(color: colors.border),
-                    ),
+                    shape: shapes.cardShape(),
                   ),
                   child: Form(
                     key: _nameFormKey,
@@ -339,9 +337,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
                   padding: EdgeInsets.all(spacing.lg),
                   decoration: ShapeDecoration(
                     color: colors.surface,
-                    shape: shapes.cardShape(
-                      side: BorderSide(color: colors.border),
-                    ),
+                    shape: shapes.cardShape(),
                   ),
                   child: Form(
                     key: _passwordFormKey,
@@ -539,7 +535,7 @@ class _SessionsCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

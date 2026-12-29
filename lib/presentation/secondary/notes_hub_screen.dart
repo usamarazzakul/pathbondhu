@@ -323,7 +323,7 @@ class _NoteHubCard extends StatelessWidget {
           '${item.note.body}',
       child: Material(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
         child: InkWell(
           onTap: onTap,
           customBorder: shapes.cardShape(),

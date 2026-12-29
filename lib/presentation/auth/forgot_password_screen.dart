@@ -144,7 +144,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: Container(
                 padding: EdgeInsets.all(spacing.xl),
-                decoration: ShapeDecoration(color: colors.surface, shape: shapes.cardShape(side: BorderSide(color: colors.border))),
+                decoration: ShapeDecoration(color: colors.surface, shape: shapes.cardShape()),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[

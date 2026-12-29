@@ -140,12 +140,12 @@ class _FloatingNavDock extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: colors.dockSurface,
-        shape: shapes.pillShape(side: BorderSide(color: colors.border)),
+        shape: shapes.pillShape(),
         shadows: <BoxShadow>[
           BoxShadow(
             color: colors.shadowTint,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),

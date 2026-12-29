@@ -17,7 +17,7 @@ import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
 import '../state/preferences_notifier.dart';
 
-/// Purchased-first courses tab with overall progress summary and count pills.
+/// Minimalist purchased-first courses tab with lazy SliverList rendering.
 class MyCoursesScreen extends ConsumerStatefulWidget {
   const MyCoursesScreen({super.key});
 
@@ -65,7 +65,7 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
       children: <Widget>[
         StudyTopBar(
           title: 'My courses',
-          subtitle: 'Saved locally for offline study',
+          subtitle: 'Available offline',
           showBack: false,
           actions: <Widget>[
             StudyCircleIconButton(
@@ -84,99 +84,127 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    spacing.lg,
-                    spacing.lg,
-                    spacing.lg,
-                    spacing.dockBottomClearance,
-                  ),
-                  children: <Widget>[
-                    coursesAsync.when(
-                      loading: () => const StateSkeletonList(itemCount: 3),
-                      error: (err, _) => StateErrorView(
-                        error: err,
-                        onRetry: () => ref.invalidate(myCoursesProvider),
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: coursesAsync.when(
+                    loading: () => const <Widget>[
+                      SliverToBoxAdapter(child: StateSkeletonList(itemCount: 3)),
+                    ],
+                    error: (err, _) => <Widget>[
+                      SliverToBoxAdapter(
+                        child: StateErrorView(
+                          error: err,
+                          onRetry: () => ref.invalidate(myCoursesProvider),
+                        ),
                       ),
-                      data: (items) {
-                        if (items.isEmpty) {
-                          return StateEmptyView(
-                            icon: Icons.menu_book_outlined,
-                            title: 'No enrolled courses yet',
-                            message:
-                                'Explore courses and enroll to save them here for offline study.',
-                            actionLabel: 'Browse courses',
-                            onAction: () => context.go('/explore'),
-                          );
-                        }
-
-                        final inProgressCount =
-                            items.where((i) => !i.isCompleted).length;
-                        final completedCount =
-                            items.where((i) => i.isCompleted).length;
-                        final savedOfflineCount = items
-                            .where((i) => i.totalLessons > 0 || i.hasPendingSync)
-                            .length;
-                        final filtered = _showAll
-                            ? items
-                            : items
-                                  .where((item) => switch (filter) {
-                                    MyCourseFilter.inProgress =>
-                                      !item.isCompleted,
-                                    MyCourseFilter.completed =>
-                                      item.isCompleted,
-                                    MyCourseFilter.savedOffline =>
-                                      item.totalLessons > 0 ||
-                                          item.hasPendingSync,
-                                  })
-                                  .toList(growable: false);
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            _OverallProgressCard(
-                              items: items,
-                              completedCourses: completedCount,
+                    ],
+                    data: (items) {
+                      if (items.isEmpty) {
+                        return <Widget>[
+                          SliverToBoxAdapter(
+                            child: StateEmptyView(
+                              icon: Icons.menu_book_outlined,
+                              title: 'No enrolled courses yet',
+                              message:
+                                  'Explore courses and enroll to save them here for offline study.',
+                              actionLabel: 'Browse courses',
+                              onAction: () => context.go('/explore'),
                             ),
-                            SizedBox(height: spacing.lg),
-                            _FilterPillRow(
-                              selectedFilter: _showAll ? null : filter,
-                              inProgressCount: inProgressCount,
-                              completedCount: completedCount,
-                              savedOfflineCount: savedOfflineCount,
-                              allCount: items.length,
-                              onSelectFilter: _selectFilter,
-                              onSelectAll: _selectAll,
+                          ),
+                        ];
+                      }
+
+                      final inProgressCount =
+                          items.where((i) => !i.isCompleted).length;
+                      final completedCount =
+                          items.where((i) => i.isCompleted).length;
+                      final savedOfflineCount = items
+                          .where((i) => i.totalLessons > 0 || i.hasPendingSync)
+                          .length;
+                      final filtered = _showAll
+                          ? items
+                          : items
+                                .where((item) => switch (filter) {
+                                  MyCourseFilter.inProgress =>
+                                    !item.isCompleted,
+                                  MyCourseFilter.completed => item.isCompleted,
+                                  MyCourseFilter.savedOffline =>
+                                    item.totalLessons > 0 ||
+                                        item.hasPendingSync,
+                                })
+                                .toList(growable: false);
+
+                      return <Widget>[
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            spacing.lg,
+                            spacing.sm,
+                            spacing.lg,
+                            spacing.md,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                _OverallProgressSummary(
+                                  items: items,
+                                  completedCourses: completedCount,
+                                ),
+                                SizedBox(height: spacing.lg),
+                                _FilterPillRow(
+                                  selectedFilter: _showAll ? null : filter,
+                                  inProgressCount: inProgressCount,
+                                  completedCount: completedCount,
+                                  savedOfflineCount: savedOfflineCount,
+                                  allCount: items.length,
+                                  onSelectFilter: _selectFilter,
+                                  onSelectAll: _selectAll,
+                                ),
+                              ],
                             ),
-                            SizedBox(height: spacing.lg),
-                            if (filtered.isEmpty)
-                              StateEmptyView(
-                                icon: Icons.filter_alt_off_outlined,
-                                title: 'Nothing matches this filter',
-                                message:
-                                    'Try showing all enrolled courses to see everything saved locally.',
-                                actionLabel: 'Show all enrolled',
-                                onAction: _selectAll,
-                              )
-                            else
-                              for (final item in filtered) ...<Widget>[
-                                CourseSummaryCard(
+                          ),
+                        ),
+                        if (filtered.isEmpty)
+                          SliverToBoxAdapter(
+                            child: StateEmptyView(
+                              icon: Icons.filter_alt_off_outlined,
+                              title: 'Nothing matches this filter',
+                              message:
+                                  'Try showing all enrolled courses to see everything saved locally.',
+                              actionLabel: 'Show all enrolled',
+                              onAction: _selectAll,
+                            ),
+                          )
+                        else
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              spacing.lg,
+                              spacing.xs,
+                              spacing.lg,
+                              spacing.dockBottomClearance + spacing.md,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: spacing.md),
+                              itemBuilder: (context, index) {
+                                final item = filtered[index];
+                                return CourseSummaryCard(
                                   course: item.course,
                                   progressPercent: item.percent,
-                                  hasPendingSync: item.hasPendingSync,
                                   onTap: () => unawaited(
                                     context.push('/course/${item.course.id}'),
                                   ),
-                                  onToggleBookmark: () =>
-                                      unawaited(_toggleBookmark(item.course.id)),
-                                ),
-                                SizedBox(height: spacing.md),
-                              ],
-                          ],
-                        );
-                      },
-                    ),
-                  ],
+                                  onToggleBookmark: () => unawaited(
+                                    _toggleBookmark(item.course.id),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ];
+                    },
+                  ),
                 ),
               ),
             ),
@@ -187,8 +215,8 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
   }
 }
 
-class _OverallProgressCard extends StatelessWidget {
-  const _OverallProgressCard({
+class _OverallProgressSummary extends StatelessWidget {
+  const _OverallProgressSummary({
     required this.items,
     required this.completedCourses,
   });
@@ -207,7 +235,8 @@ class _OverallProgressCard extends StatelessWidget {
         items.fold<int>(0, (sum, i) => sum + i.completedLessons);
     final totalLessons = items.fold<int>(
       0,
-      (sum, i) => sum + (i.totalLessons > 0 ? i.totalLessons : i.course.lessonCount),
+      (sum, i) =>
+          sum + (i.totalLessons > 0 ? i.totalLessons : i.course.lessonCount),
     );
     final overallPercent = totalLessons > 0
         ? ((totalCompleted / totalLessons) * 100).round().clamp(0, 100)
@@ -217,11 +246,11 @@ class _OverallProgressCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Row(
         children: <Widget>[
-          ProgressRing(percent: overallPercent, size: 68, strokeWidth: 6),
+          ProgressRing(percent: overallPercent, size: 64, strokeWidth: 6),
           SizedBox(width: spacing.lg),
           Expanded(
             child: Column(
@@ -236,7 +265,7 @@ class _OverallProgressCard extends StatelessWidget {
                     fontFeatures: AppTypography.tabularFigures,
                   ),
                 ),
-                SizedBox(height: spacing.xs),
+                SizedBox(height: spacing.xs / 2),
                 Text(
                   '$completedCourses of ${items.length} courses finished',
                   style: textTheme.bodySmall?.copyWith(
@@ -293,7 +322,7 @@ class _FilterPillRow extends StatelessWidget {
           ),
           SizedBox(width: spacing.sm),
           _CountFilterPill(
-            label: 'Saved offline',
+            label: 'Saved',
             count: savedOfflineCount,
             selected: selectedFilter == MyCourseFilter.savedOffline,
             onTap: () => onSelectFilter(MyCourseFilter.savedOffline),
@@ -330,9 +359,8 @@ class _CountFilterPill extends StatelessWidget {
     final spacing = AppSpacing.of(context);
     final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final fg = selected ? colors.primary : colors.inkPrimary;
-    final bg = selected ? colors.primarySoft : colors.surface;
-    final border = selected ? colors.primary : colors.border;
+    final fg = selected ? colors.onPrimary : colors.inkPrimary;
+    final bg = selected ? colors.primary : colors.surfaceMuted;
 
     return Semantics(
       button: true,
@@ -340,7 +368,7 @@ class _CountFilterPill extends StatelessWidget {
       label: '$label, $count courses',
       child: Material(
         color: bg,
-        shape: shapes.pillShape(side: BorderSide(color: border)),
+        shape: shapes.pillShape(),
         child: InkWell(
           onTap: onTap,
           customBorder: shapes.pillShape(),
@@ -363,22 +391,12 @@ class _CountFilterPill extends StatelessWidget {
                       ),
                     ),
                     SizedBox(width: spacing.xs + 2),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: spacing.sm,
-                        vertical: spacing.xs / 2,
-                      ),
-                      decoration: ShapeDecoration(
-                        color: selected ? colors.surface : colors.surfaceMuted,
-                        shape: shapes.pillShape(),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: selected ? colors.primary : colors.inkSecondary,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: AppTypography.tabularFigures,
-                        ),
+                    Text(
+                      '$count',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: selected ? colors.onPrimary : colors.inkSecondary,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: AppTypography.tabularFigures,
                       ),
                     ),
                   ],

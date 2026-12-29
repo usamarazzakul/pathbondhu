@@ -51,7 +51,7 @@ class OfflineBanner extends ConsumerWidget {
               SizedBox(width: spacing.sm),
               Expanded(
                 child: Text(
-                  "You're offline — showing saved lessons. Changes sync automatically when reconnected.",
+                  'Offline. Showing saved lessons; changes sync when back online.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.inkPrimary,
                     fontWeight: FontWeight.w500,

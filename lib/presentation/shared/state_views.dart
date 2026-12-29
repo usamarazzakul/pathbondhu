@@ -26,35 +26,21 @@ class StateSkeletonList extends StatelessWidget {
       itemBuilder: (_, _) => Semantics(
         label: 'Loading content',
         child: Container(
+          padding: EdgeInsets.all(spacing.lg),
           decoration: ShapeDecoration(
             color: colors.surface,
-            shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+            shape: shapes.cardShape(),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.surfaceMuted,
-                  borderRadius: BorderRadius.vertical(
-                    top: shapes.cardRadius.topLeft,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(spacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    _SkeletonBar(width: 200, height: 16, colors: colors, shapes: shapes),
-                    SizedBox(height: spacing.sm),
-                    _SkeletonBar(width: double.infinity, height: 12, colors: colors, shapes: shapes),
-                    SizedBox(height: spacing.md),
-                    _SkeletonBar(width: 110, height: 8, colors: colors, shapes: shapes),
-                  ],
-                ),
-              ),
+              _SkeletonBar(width: 84, height: 18, colors: colors, shapes: shapes),
+              SizedBox(height: spacing.md),
+              _SkeletonBar(width: 200, height: 16, colors: colors, shapes: shapes),
+              SizedBox(height: spacing.sm),
+              _SkeletonBar(width: double.infinity, height: 12, colors: colors, shapes: shapes),
+              SizedBox(height: spacing.md),
+              _SkeletonBar(width: 110, height: 6, colors: colors, shapes: shapes),
             ],
           ),
         ),

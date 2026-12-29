@@ -10,7 +10,7 @@ abstract final class ErrorMapper {
     if (error is DioException) return fromDio(error);
     return const Failure(
       code: 'UNKNOWN_ERROR',
-      message: 'Something went wrong. Your saved progress is safe — please retry.',
+      message: 'Request could not finish. Saved progress is safe. Try again.',
       action: FailureAction.retry,
     );
   }

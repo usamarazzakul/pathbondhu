@@ -92,6 +92,6 @@ abstract final class ErrorCodes {
       'Too many requests right now. Please wait a moment and retry.',
     FailureAction.hideFeature => 'This feature is currently unavailable.',
     FailureAction.retry =>
-      'Something went wrong. Your saved progress is safe — please retry.',
+      'Request could not finish. Saved progress is safe. Try again.',
   };
 }

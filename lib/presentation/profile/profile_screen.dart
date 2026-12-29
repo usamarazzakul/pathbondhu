@@ -278,7 +278,7 @@ class _IdentityCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Row(
         children: <Widget>[
@@ -376,7 +376,7 @@ class _AppearanceCard extends StatelessWidget {
     return Container(
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,9 +397,7 @@ class _AppearanceCard extends StatelessWidget {
                   padding: EdgeInsets.all(spacing.xs),
                   decoration: ShapeDecoration(
                     color: colors.surfaceMuted,
-                    shape: shapes.controlShape(
-                      side: BorderSide(color: colors.border),
-                    ),
+                    shape: shapes.controlShape(),
                   ),
                   child: Row(
                     children: <Widget>[
@@ -535,7 +533,7 @@ class _LibraryLinksCard extends StatelessWidget {
     return Container(
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,7 +604,7 @@ class _SyncPreviewCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -687,7 +685,7 @@ class _MetricPill extends StatelessWidget {
       ),
       decoration: ShapeDecoration(
         color: colors.surfaceMuted,
-        shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+        shape: shapes.controlShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

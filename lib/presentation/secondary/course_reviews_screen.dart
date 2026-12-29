@@ -224,27 +224,46 @@ class _ReviewsBody extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 720),
         child: RefreshIndicator(
           onRefresh: onRefresh,
-          child: ListView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.all(spacing.lg),
-            children: <Widget>[
-              _ReviewsSummaryCard(
-                average: average,
-                count: count,
-                onWriteReview: onWriteReview,
+            slivers: <Widget>[
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  spacing.lg,
+                  spacing.lg,
+                  spacing.lg,
+                  spacing.lg,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: _ReviewsSummaryCard(
+                    average: average,
+                    count: count,
+                    onWriteReview: onWriteReview,
+                  ),
+                ),
               ),
-              SizedBox(height: spacing.lg),
               if (reviews.isEmpty)
-                const StateEmptyView(
-                  icon: Icons.rate_review_outlined,
-                  title: 'No reviews yet',
-                  message: 'Be the first student to share feedback on this course.',
+                const SliverToBoxAdapter(
+                  child: StateEmptyView(
+                    icon: Icons.rate_review_outlined,
+                    title: 'No reviews yet',
+                    message: 'Be the first student to share feedback on this course.',
+                  ),
                 )
               else
-                for (final review in reviews) ...<Widget>[
-                  _ReviewCard(review: review),
-                  SizedBox(height: spacing.md),
-                ],
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.lg,
+                    0,
+                    spacing.lg,
+                    spacing.lg,
+                  ),
+                  sliver: SliverList.separated(
+                    itemCount: reviews.length,
+                    separatorBuilder: (_, _) => SizedBox(height: spacing.md),
+                    itemBuilder: (_, index) => _ReviewCard(review: reviews[index]),
+                  ),
+                ),
             ],
           ),
         ),
@@ -276,7 +295,7 @@ class _ReviewsSummaryCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -338,7 +357,7 @@ class _ReviewCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

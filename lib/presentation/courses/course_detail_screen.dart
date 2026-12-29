@@ -297,7 +297,7 @@ class _CourseHeroCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: wash,
-        shape: shapes.heroShape(side: BorderSide(color: colors.border)),
+        shape: shapes.heroShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -310,13 +310,11 @@ class _CourseHeroCard extends StatelessWidget {
                 label: course.category,
                 foreground: colors.inkPrimary,
                 background: colors.surface,
-                borderColor: colors.border,
               ),
               _HeroPill(
                 label: course.level,
                 foreground: colors.inkSecondary,
                 background: colors.surface,
-                borderColor: colors.border,
               ),
             ],
           ),
@@ -331,9 +329,7 @@ class _CourseHeroCard extends StatelessWidget {
                   height: 28,
                   decoration: ShapeDecoration(
                     color: colors.surface,
-                    shape: shapes.pillShape(
-                      side: BorderSide(color: colors.border),
-                    ),
+                    shape: shapes.pillShape(),
                   ),
                   child: Icon(
                     Icons.person_outline_rounded,
@@ -389,9 +385,7 @@ class _CourseHeroCard extends StatelessWidget {
               padding: EdgeInsets.all(spacing.md),
               decoration: ShapeDecoration(
                 color: colors.surface,
-                shape: shapes.controlShape(
-                  side: BorderSide(color: colors.border),
-                ),
+                shape: shapes.controlShape(),
               ),
               child: Row(
                 children: <Widget>[
@@ -432,13 +426,11 @@ class _HeroPill extends StatelessWidget {
     required this.label,
     required this.foreground,
     required this.background,
-    required this.borderColor,
   });
 
   final String label;
   final Color foreground;
   final Color background;
-  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -451,7 +443,7 @@ class _HeroPill extends StatelessWidget {
       ),
       decoration: ShapeDecoration(
         color: background,
-        shape: shapes.pillShape(side: BorderSide(color: borderColor)),
+        shape: shapes.pillShape(),
       ),
       child: Text(
         label,
@@ -488,7 +480,7 @@ class _MetaChip extends StatelessWidget {
       ),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.pillShape(side: BorderSide(color: colors.border)),
+        shape: shapes.pillShape(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

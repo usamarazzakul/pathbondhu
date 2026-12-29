@@ -50,7 +50,7 @@ class PlaybackSpeedButton extends StatelessWidget {
         tooltip: 'Playback speed',
         initialValue: speed,
         onSelected: onSelected,
-        shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+        shape: shapes.controlShape(),
         color: colors.surface,
         itemBuilder: (context) => <PopupMenuEntry<double>>[
           for (final s in kPlaybackSpeeds)
@@ -160,7 +160,7 @@ class LessonAudioCard extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: ClipRRect(
         borderRadius: shapes.cardRadius,

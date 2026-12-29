@@ -169,9 +169,7 @@ class _SyncDiagnosticsScreenState extends ConsumerState<SyncDiagnosticsScreen> {
                   padding: EdgeInsets.all(spacing.lg),
                   decoration: ShapeDecoration(
                     color: colors.surface,
-                    shape: shapes.cardShape(
-                      side: BorderSide(color: colors.border),
-                    ),
+                    shape: shapes.cardShape(),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,7 +423,7 @@ class _HealthCheckCard extends StatelessWidget {
       padding: EdgeInsets.all(spacing.lg),
       decoration: ShapeDecoration(
         color: colors.surface,
-        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        shape: shapes.cardShape(),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
