@@ -66,6 +66,7 @@ class _NotesHubScreenState extends ConsumerState<NotesHubScreen> {
               isPendingSync: pendingIds.contains(row['id']?.toString()),
             ),
           )
+          .where((n) => !n.isVideoBookmark)
           .map((n) => _NoteListItem(note: n, lesson: lessonsById[n.lessonId]))
           .toList(growable: false)
         ..sort((a, b) => b.note.updatedAt.compareTo(a.note.updatedAt));

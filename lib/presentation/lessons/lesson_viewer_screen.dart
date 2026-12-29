@@ -167,7 +167,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final stamp = formatMediaSeconds(seconds);
     final alreadyExists = _notes.any(
-      (n) => n.atSeconds != null && (n.atSeconds! - seconds).abs() <= 1,
+      (n) => n.isVideoBookmark && (n.atSeconds! - seconds).abs() <= 1,
     );
     if (alreadyExists) {
       fireHaptic(context, ref, (h) => h.select);
@@ -210,7 +210,13 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
         await _loadNotes();
         if (!mounted) return;
         messenger.clearSnackBars();
-        messenger.showSnackBar(const SnackBar(content: Text('Removed bookmark')));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              note.isVideoBookmark ? 'Removed bookmark' : 'Deleted note',
+            ),
+          ),
+        );
       case Err<void>(:final failure):
         messenger.clearSnackBars();
         messenger.showSnackBar(SnackBar(content: Text(failure.message)));
@@ -291,9 +297,12 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
         final typeLabel = _lessonTypeLabel(lesson.type);
 
         final bookmarks = _notes
-            .where((n) => n.atSeconds != null)
+            .where((n) => n.isVideoBookmark)
             .toList(growable: false)
           ..sort((a, b) => (a.atSeconds ?? 0).compareTo(b.atSeconds ?? 0));
+        final studyNotes = _notes
+            .where((n) => !n.isVideoBookmark)
+            .toList(growable: false);
         final resumeSec = widget.initialSeekSeconds ?? (progress?.positionSeconds ?? 0);
 
         return Scaffold(
@@ -384,7 +393,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                     positionSec: _positionSec,
                     attachTimestamp: _attachTimestamp,
                     savingNote: _savingNote,
-                    notes: _notes,
+                    notes: studyNotes,
                     now: now,
                     onToggleAttach: (v) =>
                         setState(() => _attachTimestamp = v),

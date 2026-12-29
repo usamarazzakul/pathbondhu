@@ -69,6 +69,10 @@ final class NoteEntity {
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isPendingSync;
+
+  /// True for 1-tap video timestamp bookmarks, kept separate from written study notes.
+  bool get isVideoBookmark =>
+      atSeconds != null && body.trim().startsWith('Bookmark at ');
 }
 
 /// Snapshot shown inside Profile Sync Diagnostics sheet.

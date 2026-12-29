@@ -80,7 +80,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
       final videoBookmarks = <_VideoBookmarkItem>[];
       for (final row in noteRows) {
         final note = LearningDto.parseNote(row);
-        if (note.atSeconds == null) continue;
+        if (!note.isVideoBookmark) continue;
         final lesson = lessonsById[note.lessonId];
         final course = lesson == null ? null : coursesById[lesson.courseId];
         videoBookmarks.add(
@@ -583,16 +583,16 @@ class _VideoBookmarkCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(item.note.body, style: textTheme.titleSmall),
-                      SizedBox(height: spacing.xs / 2),
-                      Text(
-                        courseTitle == null || courseTitle.isEmpty
-                            ? lessonTitle
-                            : '$courseTitle: $lessonTitle',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.inkSecondary,
+                      Text(lessonTitle, style: textTheme.titleSmall),
+                      if (courseTitle != null && courseTitle.isNotEmpty) ...<Widget>[
+                        SizedBox(height: spacing.xs / 2),
+                        Text(
+                          courseTitle,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.inkSecondary,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
