@@ -15,6 +15,7 @@ import '../../domain/entities/progress.dart';
 import '../state/app_providers.dart';
 import 'lesson_audio_card.dart';
 import 'lesson_bookmarks_sheet.dart';
+import 'lesson_fullscreen_player.dart';
 
 /// Streams lesson video or audio from `GET /lessons/{id}/playback` with resume
 /// position, replay from 00:00, playback speed control, audio studio UI, and
@@ -318,6 +319,19 @@ class LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
       onAddBookmark: widget.onAddBookmark == null
           ? null
           : () => widget.onAddBookmark!(val.position.inSeconds),
+      onFullscreen: () => unawaited(
+        openFullscreenVideo(
+          context: context,
+          controller: ctrl,
+          title: widget.title,
+          bookmarks: widget.bookmarks,
+          speed: _speed,
+          onTogglePlay: () => unawaited(_togglePlayPause(ctrl)),
+          onSeekMs: (ms) => unawaited(_seekMs(ctrl, ms)),
+          onSelectSpeed: (s) => unawaited(_setSpeed(ctrl, s)),
+          onAddBookmark: widget.onAddBookmark,
+        ),
+      ),
       bookmarkBar: bookmarkBar,
     );
   }
@@ -334,6 +348,7 @@ class _VideoDeckCard extends StatelessWidget {
     required this.onSeekMs,
     required this.onSelectSpeed,
     this.onAddBookmark,
+    this.onFullscreen,
     this.bookmarkBar,
   });
 
@@ -346,6 +361,7 @@ class _VideoDeckCard extends StatelessWidget {
   final ValueChanged<int> onSeekMs;
   final ValueChanged<double> onSelectSpeed;
   final VoidCallback? onAddBookmark;
+  final VoidCallback? onFullscreen;
   final Widget? bookmarkBar;
 
   bool get _hasBookmarkHere {
@@ -521,6 +537,16 @@ class _VideoDeckCard extends StatelessWidget {
                         speed: speed,
                         onSelected: onSelectSpeed,
                       ),
+                      if (onFullscreen != null)
+                        IconButton(
+                          tooltip: 'Fullscreen video',
+                          constraints: BoxConstraints(
+                            minWidth: spacing.touchTarget,
+                            minHeight: spacing.touchTarget,
+                          ),
+                          onPressed: onFullscreen,
+                          icon: const Icon(Icons.fullscreen_rounded),
+                        ),
                     ],
                   ),
                   Padding(

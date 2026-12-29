@@ -17,6 +17,7 @@ import '../presentation/secondary/course_chat_screen.dart';
 import '../presentation/secondary/course_reviews_screen.dart';
 import '../presentation/secondary/notes_hub_screen.dart';
 import '../presentation/secondary/notifications_screen.dart';
+import '../presentation/secondary/watch_history_screen.dart';
 import '../presentation/shared/app_shell.dart';
 import '../presentation/splash/splash_screen.dart';
 import '../presentation/state/auth_notifier.dart';
@@ -117,6 +118,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/bookmarks',
         builder: (_, _) => const BookmarksScreen(),
+      ),
+      GoRoute(
+        path: '/history',
+        builder: (_, _) => const WatchHistoryScreen(),
       ),
       GoRoute(
         path: '/notes',

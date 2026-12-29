@@ -69,6 +69,14 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
           showBack: false,
           actions: <Widget>[
             StudyCircleIconButton(
+              icon: Icons.history_rounded,
+              tooltip: 'Watch history',
+              onPressed: () {
+                fireHaptic(context, ref, (h) => h.select);
+                unawaited(context.push('/history'));
+              },
+            ),
+            StudyCircleIconButton(
               icon: Icons.bookmark_outline_rounded,
               tooltip: 'Bookmarks',
               onPressed: () {
