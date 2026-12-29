@@ -59,7 +59,9 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
   Widget build(BuildContext context) {
     final filter = ref.watch(myCourseFilterProvider);
     final coursesAsync = ref.watch(myCoursesProvider);
+    final catalogAsync = ref.watch(catalogProvider);
     final spacing = AppSpacing.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return Column(
       children: <Widget>[
@@ -108,15 +110,73 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
                     ],
                     data: (items) {
                       if (items.isEmpty) {
+                        final suggestions =
+                            (catalogAsync.value ?? const <CourseEntity>[])
+                                .take(4)
+                                .toList(growable: false);
+                        if (suggestions.isEmpty) {
+                          return <Widget>[
+                            SliverToBoxAdapter(
+                              child: StateEmptyView(
+                                icon: Icons.menu_book_outlined,
+                                title: 'No enrolled courses yet',
+                                message:
+                                    'Explore courses and enroll to save them here for offline study.',
+                                actionLabel: 'Browse courses',
+                                onAction: () => context.go('/explore'),
+                              ),
+                            ),
+                          ];
+                        }
                         return <Widget>[
-                          SliverToBoxAdapter(
-                            child: StateEmptyView(
-                              icon: Icons.menu_book_outlined,
-                              title: 'No enrolled courses yet',
-                              message:
-                                  'Explore courses and enroll to save them here for offline study.',
-                              actionLabel: 'Browse courses',
-                              onAction: () => context.go('/explore'),
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              spacing.lg,
+                              spacing.sm,
+                              spacing.lg,
+                              spacing.md,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Nothing enrolled yet',
+                                    style: textTheme.titleLarge,
+                                  ),
+                                  SizedBox(height: spacing.xs / 2),
+                                  Text(
+                                    'Tap a course below to preview or enroll.',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.of(context).inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              spacing.lg,
+                              0,
+                              spacing.lg,
+                              spacing.dockBottomClearance + spacing.md,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: suggestions.length,
+                              separatorBuilder: (_, _) =>
+                                  SizedBox(height: spacing.md),
+                              itemBuilder: (context, index) {
+                                final course = suggestions[index];
+                                return CourseSummaryCard(
+                                  course: course,
+                                  onTap: () => unawaited(
+                                    context.push('/course/${course.id}'),
+                                  ),
+                                  onToggleBookmark: () =>
+                                      unawaited(_toggleBookmark(course.id)),
+                                );
+                              },
                             ),
                           ),
                         ];

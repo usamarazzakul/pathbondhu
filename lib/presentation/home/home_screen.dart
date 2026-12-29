@@ -17,6 +17,7 @@ import '../state/app_providers.dart';
 import '../state/auth_notifier.dart';
 import '../state/courses_notifier.dart';
 import '../state/preferences_notifier.dart';
+import 'home_discovery_sections.dart';
 
 /// Minimalist Quiet Study Notebook home screen with instant-open hero resume.
 class HomeScreen extends ConsumerWidget {
@@ -60,6 +61,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider.select((s) => s.value));
     final coursesAsync = ref.watch(myCoursesProvider);
+    final catalogAsync = ref.watch(catalogProvider);
     final spacing = AppSpacing.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -104,6 +106,8 @@ class HomeScreen extends ConsumerWidget {
                 ],
                 data: (items) {
                   if (items.isEmpty) {
+                    final catalog = catalogAsync.value ?? const <CourseEntity>[];
+                    final discovery = splitDiscovery(catalog);
                     return <Widget>[
                       SliverPadding(
                         padding: EdgeInsets.symmetric(horizontal: spacing.lg),
@@ -111,20 +115,107 @@ class HomeScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
-                              const _QuickLinksStrip(),
-                              SizedBox(height: spacing.xl),
-                              StateEmptyView(
-                                icon: Icons.school_outlined,
-                                title: 'Start your first course',
-                                message:
-                                    'Enroll in a course from Explore to study anytime, even offline.',
-                                actionLabel: 'Browse courses',
-                                onAction: () => context.go('/explore'),
+                              _NewLearnerHeroCard(
+                                onExplore: () {
+                                  fireHaptic(context, ref, (h) => h.select);
+                                  context.go('/explore');
+                                },
                               ),
+                              SizedBox(height: spacing.md),
+                              const _QuickLinksStrip(),
+                              SizedBox(height: spacing.lg),
                             ],
                           ),
                         ),
                       ),
+                      if (catalogAsync.isLoading && catalog.isEmpty)
+                        const SliverToBoxAdapter(
+                          child: StateSkeletonList(itemCount: 2),
+                        )
+                      else if (catalog.isEmpty)
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            spacing.lg,
+                            0,
+                            spacing.lg,
+                            spacing.dockBottomClearance,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: StateEmptyView(
+                              icon: Icons.explore_outlined,
+                              title: 'Catalog unavailable offline',
+                              message:
+                                  'Reconnect briefly to load available courses.',
+                              actionLabel: 'Retry',
+                              onAction: () => ref.invalidate(catalogProvider),
+                            ),
+                          ),
+                        )
+                      else ...<Widget>[
+                        SliverToBoxAdapter(
+                          child: FeaturedCoursesRail(
+                            courses: discovery.featured,
+                            onSeeAll: () {
+                              fireHaptic(context, ref, (h) => h.select);
+                              context.go('/explore');
+                            },
+                            onToggleBookmark: (id) =>
+                                unawaited(_toggleBookmark(context, ref, id)),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            spacing.lg,
+                            spacing.xl,
+                            spacing.lg,
+                            spacing.sm,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Text(
+                                    'Popular courses',
+                                    style: textTheme.titleLarge,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    fireHaptic(context, ref, (h) => h.select);
+                                    context.go('/explore');
+                                  },
+                                  child: const Text('See all'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            spacing.lg,
+                            0,
+                            spacing.lg,
+                            spacing.dockBottomClearance + spacing.md,
+                          ),
+                          sliver: SliverList.separated(
+                            itemCount: discovery.popular.length,
+                            separatorBuilder: (_, _) =>
+                                SizedBox(height: spacing.md),
+                            itemBuilder: (context, index) {
+                              final course = discovery.popular[index];
+                              return CourseSummaryCard(
+                                course: course,
+                                onTap: () => unawaited(
+                                  context.push('/course/${course.id}'),
+                                ),
+                                onToggleBookmark: () => unawaited(
+                                  _toggleBookmark(context, ref, course.id),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ];
                   }
 
@@ -138,6 +229,11 @@ class HomeScreen extends ConsumerWidget {
                   final completedCount =
                       items.where((i) => i.isCompleted).length;
                   final previewItems = items.take(4).toList(growable: false);
+                  final enrolledIds = items.map((i) => i.course.id).toSet();
+                  final discovery = splitDiscovery(
+                    catalogAsync.value ?? const <CourseEntity>[],
+                    excludeIds: enrolledIds,
+                  );
 
                   return <Widget>[
                     SliverPadding(
@@ -202,7 +298,9 @@ class HomeScreen extends ConsumerWidget {
                         spacing.lg,
                         0,
                         spacing.lg,
-                        spacing.dockBottomClearance + spacing.md,
+                        discovery.featured.isEmpty
+                            ? spacing.dockBottomClearance + spacing.md
+                            : spacing.xl,
                       ),
                       sliver: SliverList.separated(
                         itemCount: previewItems.length,
@@ -221,6 +319,71 @@ class HomeScreen extends ConsumerWidget {
                         },
                       ),
                     ),
+                    if (discovery.featured.isNotEmpty) ...<Widget>[
+                      SliverToBoxAdapter(
+                        child: FeaturedCoursesRail(
+                          courses: discovery.featured,
+                          onSeeAll: () {
+                            fireHaptic(context, ref, (h) => h.select);
+                            context.go('/explore');
+                          },
+                          onToggleBookmark: (id) =>
+                              unawaited(_toggleBookmark(context, ref, id)),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          spacing.lg,
+                          spacing.xl,
+                          spacing.lg,
+                          spacing.sm,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  'Popular courses',
+                                  style: textTheme.titleLarge,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  fireHaptic(context, ref, (h) => h.select);
+                                  context.go('/explore');
+                                },
+                                child: const Text('See all'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          spacing.lg,
+                          0,
+                          spacing.lg,
+                          spacing.dockBottomClearance + spacing.md,
+                        ),
+                        sliver: SliverList.separated(
+                          itemCount: discovery.popular.length,
+                          separatorBuilder: (_, _) =>
+                              SizedBox(height: spacing.md),
+                          itemBuilder: (context, index) {
+                            final course = discovery.popular[index];
+                            return CourseSummaryCard(
+                              course: course,
+                              onTap: () => unawaited(
+                                context.push('/course/${course.id}'),
+                              ),
+                              onToggleBookmark: () => unawaited(
+                                _toggleBookmark(context, ref, course.id),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ];
                 },
               ),
@@ -417,6 +580,86 @@ class _ContinueHeroCard extends StatelessWidget {
                                 ? 'Resume at $mm:$ss'
                                 : 'Resume lesson'),
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Welcoming hero shown when the student has no enrolled courses yet.
+class _NewLearnerHeroCard extends StatelessWidget {
+  const _NewLearnerHeroCard({required this.onExplore});
+
+  final VoidCallback onExplore;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return ClipRRect(
+      borderRadius: shapes.heroRadius,
+      child: Container(
+        color: colors.heroSurface,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: _HeroContourPainter(color: colors.onHeroMuted),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(spacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Ready to start',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.onHeroMuted,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    'Pick your first course',
+                    style: textTheme.headlineMedium?.copyWith(
+                      color: colors.onHero,
+                    ),
+                  ),
+                  SizedBox(height: spacing.xs),
+                  Text(
+                    'Enroll in any topic below to save lessons and study offline.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colors.onHeroMuted,
+                    ),
+                  ),
+                  SizedBox(height: spacing.lg),
+                  ElevatedButton.icon(
+                    onPressed: onExplore,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.onHero,
+                      foregroundColor: colors.heroSurface,
+                      shape: shapes.pillShape(),
+                      elevation: 0,
+                      minimumSize: Size(0, spacing.touchTarget),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: spacing.lg,
+                        vertical: spacing.md,
+                      ),
+                    ),
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.explore_outlined),
+                    ),
+                    label: const Text('Explore catalog'),
                   ),
                 ],
               ),
