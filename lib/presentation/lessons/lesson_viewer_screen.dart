@@ -12,6 +12,7 @@ import '../shared/state_views.dart';
 import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
+import 'lesson_video_player.dart';
 
 /// Lesson viewer with local-first Mark Complete + offline Notes queued to outbox.
 class LessonViewerScreen extends ConsumerStatefulWidget {
@@ -31,6 +32,7 @@ class LessonViewerScreen extends ConsumerStatefulWidget {
 class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
   final _noteCtrl = TextEditingController();
   bool _saving = false;
+  int _latestPositionSec = 0;
   List<NoteEntity> _notes = const <NoteEntity>[];
 
   @override
@@ -119,6 +121,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
               message: 'Reconnect briefly to download this lesson.',
             );
           }
+          final lessonRepo = ref.read(learningRepositoryProvider);
           final progress = bundle.progress[lesson.id];
           final completed = progress?.isCompleted ?? false;
           final badge = (progress?.isPendingSync ?? false)
@@ -144,24 +147,48 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                   SizedBox(height: spacing.sm),
                   Text(lesson.title, style: textTheme.headlineMedium),
                   SizedBox(height: spacing.lg),
-                  Container(
-                    padding: EdgeInsets.all(spacing.lg),
-                    decoration: ShapeDecoration(
-                      color: colors.surface,
-                      shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+                  if (lesson.type == 'video' ||
+                      lesson.type == 'audio' ||
+                      lesson.mediaId != null) ...<Widget>[
+                    LessonVideoPlayer(
+                      lessonId: lesson.id,
+                      initialResumeSeconds: progress?.positionSeconds ?? 0,
+                      onSavePosition: (sec) {
+                        _latestPositionSec = sec;
+                        unawaited(
+                          lessonRepo.saveLessonProgress(
+                            lessonId: lesson.id,
+                            positionSeconds: sec,
+                            completed: completed,
+                          ),
+                        );
+                      },
                     ),
-                    child: Text(
-                      (lesson.content != null && lesson.content!.trim().isNotEmpty)
-                          ? lesson.content!
-                          : 'Media lesson cached. Connect online to stream video or review notes offline.',
-                      style: textTheme.bodyLarge,
+                    SizedBox(height: spacing.md),
+                  ],
+                  if (lesson.content != null &&
+                      lesson.content!.trim().isNotEmpty) ...<Widget>[
+                    Container(
+                      padding: EdgeInsets.all(spacing.lg),
+                      decoration: ShapeDecoration(
+                        color: colors.surface,
+                        shape: shapes.cardShape(
+                          side: BorderSide(color: colors.border),
+                        ),
+                      ),
+                      child: Text(lesson.content!, style: textTheme.bodyLarge),
                     ),
-                  ),
-                  SizedBox(height: spacing.lg),
+                    SizedBox(height: spacing.lg),
+                  ],
                   ElevatedButton.icon(
                     onPressed: _saving
                         ? null
-                        : () => _markComplete(!completed, progress?.positionSeconds ?? 0),
+                        : () => _markComplete(
+                            !completed,
+                            _latestPositionSec > 0
+                                ? _latestPositionSec
+                                : (progress?.positionSeconds ?? 0),
+                          ),
                     icon: Icon(
                       completed ? Icons.check_circle_rounded : Icons.check_rounded,
                     ),

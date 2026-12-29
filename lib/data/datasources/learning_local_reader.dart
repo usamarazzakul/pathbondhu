@@ -1,5 +1,6 @@
 import '../../core/storage/sync_queue/outbox_store.dart';
 import '../../domain/entities/course.dart';
+import '../../domain/entities/playback.dart';
 import '../../domain/entities/progress.dart';
 import '../datasources/local_cache_store.dart';
 import '../models/learning_dto.dart';
@@ -69,13 +70,16 @@ final class LearningLocalReader {
     return items;
   }
 
-  Future<List<CourseEntity>> catalogFromCache(String query) async {
+  Future<List<CourseEntity>> catalogFromCache(
+    String query, {
+    CatalogSort sort = CatalogSort.popular,
+  }) async {
     final rows = await _cache.getAll(SyncEnums.entityCourse);
     final bookmarks = (await _cache.getAll(SyncEnums.entityBookmark))
         .map((m) => m['courseId']?.toString() ?? '')
         .toSet();
     final q = query.trim().toLowerCase();
-    return rows
+    final filtered = rows
         .map(LearningDto.parseCourse)
         .map((c) => c.copyWith(isBookmarked: bookmarks.contains(c.id)))
         .where(
@@ -84,7 +88,8 @@ final class LearningLocalReader {
               c.title.toLowerCase().contains(q) ||
               c.category.toLowerCase().contains(q),
         )
-        .toList(growable: false);
+        .toList();
+    return sortCourses(filtered, sort);
   }
 
   Future<List<LessonEntity>> lessonsFromCache(String courseId) async =>
@@ -93,6 +98,26 @@ final class LearningLocalReader {
           .where((l) => l.courseId == courseId)
           .toList(growable: false)
         ..sort((a, b) => a.position.compareTo(b.position));
+}
+
+/// Deterministically sorts courses (tie-breaking on `id` so cache reads never shuffle).
+List<CourseEntity> sortCourses(List<CourseEntity> list, CatalogSort sort) {
+  final copy = List<CourseEntity>.of(list);
+  copy.sort((a, b) {
+    final cmp = switch (sort) {
+      CatalogSort.popular => b.studentCount.compareTo(a.studentCount),
+      CatalogSort.highestRated =>
+        (b.ratingAverage ?? -1).compareTo(a.ratingAverage ?? -1),
+      CatalogSort.newest => b.createdAt.compareTo(a.createdAt),
+      CatalogSort.titleAZ =>
+        a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      CatalogSort.priceLowHigh => a.price.compareTo(b.price),
+    };
+    if (cmp != 0) return cmp;
+    final titleCmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    return titleCmp != 0 ? titleCmp : a.id.compareTo(b.id);
+  });
+  return copy;
 }
 
 /// Encodes CourseEntity back to JSON when recording a local enrollment snapshot.

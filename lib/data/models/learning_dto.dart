@@ -1,4 +1,5 @@
 import '../../domain/entities/course.dart';
+import '../../domain/entities/playback.dart';
 import '../../domain/entities/progress.dart';
 
 /// Maps LMS API `Course`, `Lesson`, `Progress`, and `Note` JSON payloads.
@@ -89,6 +90,19 @@ abstract final class LearningDto {
     'createdAt': n.createdAt.toUtc().toIso8601String(),
     'updatedAt': n.updatedAt.toUtc().toIso8601String(),
   };
+
+  static LessonPlayback parsePlayback(Map<String, dynamic> json) =>
+      LessonPlayback(
+        lessonId: _s(json['lessonId']),
+        kind: _s(json['kind'], fallback: 'video'),
+        mimeType: _s(json['mimeType']),
+        sizeBytes: _i(json['sizeBytes']),
+        durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
+        url: _s(json['url']),
+        hlsUrl: json['hlsUrl'] as String?,
+        urlExpiresAt: _dt(json['urlExpiresAt']),
+        resumeAtSeconds: _i(json['resumeAtSeconds']),
+      );
 
   static Map<String, dynamic> asMap(Object? raw) => raw is Map<Object?, Object?>
       ? raw.map((k, v) => MapEntry(k.toString(), v))

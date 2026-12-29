@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/result.dart';
 import '../../core/network/connectivity_service.dart';
+import '../../data/datasources/learning_local_reader.dart';
 import '../../domain/entities/course.dart';
+import '../../domain/entities/playback.dart';
 import '../../domain/entities/progress.dart';
 import 'app_providers.dart';
 
@@ -60,14 +62,24 @@ class CatalogQueryNotifier extends Notifier<String> {
 final NotifierProvider<CatalogQueryNotifier, String> catalogQueryProvider =
     NotifierProvider<CatalogQueryNotifier, String>(CatalogQueryNotifier.new);
 
+class CatalogSortNotifier extends Notifier<CatalogSort> {
+  @override
+  CatalogSort build() => CatalogSort.popular;
+  void setSort(CatalogSort value) => state = value;
+}
+
+final NotifierProvider<CatalogSortNotifier, CatalogSort> catalogSortProvider =
+    NotifierProvider<CatalogSortNotifier, CatalogSort>(CatalogSortNotifier.new);
+
 final catalogProvider = FutureProvider.autoDispose<List<CourseEntity>>((ref) async {
       final query = ref.watch(catalogQueryProvider);
+      final sort = ref.watch(catalogSortProvider);
       final online = ref.read(isOnlineProvider).value ?? true;
       final res = await ref
           .read(learningRepositoryProvider)
           .loadCatalog(query: query, refresh: online);
       return switch (res) {
-        Ok<List<CourseEntity>>(:final value) => value,
+        Ok<List<CourseEntity>>(:final value) => sortCourses(value, sort),
         Err<List<CourseEntity>>(:final failure) => throw failure,
       };
     });

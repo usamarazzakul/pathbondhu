@@ -8,6 +8,7 @@ import '../../core/errors/error_mapper.dart';
 import '../../core/errors/result.dart';
 import '../../core/storage/sync_queue/outbox_store.dart';
 import '../../domain/entities/course.dart';
+import '../../domain/entities/playback.dart';
 import '../../domain/entities/progress.dart';
 import '../../domain/repositories/learning_repository.dart';
 import '../datasources/learning_local_reader.dart';
@@ -235,5 +236,16 @@ final class LearningRepositoryImpl implements LearningRepository {
       }),
     );
     return Ok<NoteEntity>(note);
+  }
+
+  @override
+  Future<Result<LessonPlayback>> loadLessonPlayback(String lessonId) async {
+    try {
+      final res = await _dio.get<dynamic>('/lessons/$lessonId/playback');
+      final data = LearningDto.asMap(LearningDto.asMap(res.data)['data']);
+      return Ok<LessonPlayback>(LearningDto.parsePlayback(data));
+    } on DioException catch (e) {
+      return Err<LessonPlayback>(ErrorMapper.fromDio(e));
+    }
   }
 }

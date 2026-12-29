@@ -1,5 +1,6 @@
 import '../../core/errors/result.dart';
 import '../entities/course.dart';
+import '../entities/playback.dart';
 import '../entities/progress.dart';
 
 /// Single source of truth for courses, lessons, local-first progress, and bookmarks.
@@ -42,4 +43,6 @@ abstract interface class LearningRepository {
     required String body,
     int? atSeconds,
   });
+
+  Future<Result<LessonPlayback>> loadLessonPlayback(String lessonId);
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_tokens.dart';
+import '../../domain/entities/playback.dart';
 import '../shared/course_card.dart';
 import '../shared/state_views.dart';
 import '../state/courses_notifier.dart';
@@ -28,6 +29,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   Widget build(BuildContext context) {
     final catalogAsync = ref.watch(catalogProvider);
     final query = ref.watch(catalogQueryProvider);
+    final sort = ref.watch(catalogSortProvider);
     final spacing = AppSpacing.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -59,6 +61,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           },
                           icon: const Icon(Icons.close_rounded),
                         ),
+                ),
+              ),
+              SizedBox(height: spacing.md),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: <Widget>[
+                    for (final option in CatalogSort.values) ...<Widget>[
+                      ChoiceChip(
+                        label: Text(option.label),
+                        selected: sort == option,
+                        onSelected: (_) => ref
+                            .read(catalogSortProvider.notifier)
+                            .setSort(option),
+                      ),
+                      SizedBox(width: spacing.sm),
+                    ],
+                  ],
                 ),
               ),
               SizedBox(height: spacing.lg),
