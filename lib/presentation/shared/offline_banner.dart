@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/network/connectivity_service.dart';
@@ -14,6 +15,7 @@ class OfflineBanner extends ConsumerWidget {
     final isOnline = ref.watch(isOnlineProvider).value ?? true;
     if (isOnline) return const SizedBox.shrink();
 
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final shapes = AppShapes.of(context);
@@ -51,7 +53,7 @@ class OfflineBanner extends ConsumerWidget {
               SizedBox(width: spacing.sm),
               Expanded(
                 child: Text(
-                  'Offline. Showing saved lessons; changes sync when back online.',
+                  s.offlineBanner,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colors.inkPrimary,
                     fontWeight: FontWeight.w500,

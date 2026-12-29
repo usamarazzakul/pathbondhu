@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -57,6 +58,7 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final filter = ref.watch(myCourseFilterProvider);
     final coursesAsync = ref.watch(myCoursesProvider);
     final catalogAsync = ref.watch(catalogProvider);
@@ -66,8 +68,8 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
     return Column(
       children: <Widget>[
         StudyTopBar(
-          title: 'My courses',
-          subtitle: 'Available offline',
+          title: s.myCoursesTitle,
+          subtitle: s.myCoursesSubtitle,
           showBack: false,
           actions: <Widget>[
             StudyCircleIconButton(
@@ -141,12 +143,12 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    'Nothing enrolled yet',
+                                    s.nothingEnrolledYet,
                                     style: textTheme.titleLarge,
                                   ),
                                   SizedBox(height: spacing.xs / 2),
                                   Text(
-                                    'Tap a course below to preview or enroll.',
+                                    s.tapCourseToPreview,
                                     style: textTheme.bodySmall?.copyWith(
                                       color: AppColors.of(context).inkSecondary,
                                     ),

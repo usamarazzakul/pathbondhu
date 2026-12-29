@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -45,7 +47,7 @@ import '../shared/course_card.dart';
 }
 
 /// Editorial horizontal Featured Courses rail used on Home.
-class FeaturedCoursesRail extends StatelessWidget {
+class FeaturedCoursesRail extends ConsumerWidget {
   const FeaturedCoursesRail({
     super.key,
     required this.courses,
@@ -58,8 +60,9 @@ class FeaturedCoursesRail extends StatelessWidget {
   final ValueChanged<String> onToggleBookmark;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (courses.isEmpty) return const SizedBox.shrink();
+    final s = ref.watch(stringsProvider);
     final spacing = AppSpacing.of(context);
     final textTheme = Theme.of(context).textTheme;
 
@@ -70,8 +73,8 @@ class FeaturedCoursesRail extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: spacing.lg),
           child: Row(
             children: <Widget>[
-              Expanded(child: Text('Featured courses', style: textTheme.titleLarge)),
-              TextButton(onPressed: onSeeAll, child: const Text('See all')),
+              Expanded(child: Text(s.featuredCourses, style: textTheme.titleLarge)),
+              TextButton(onPressed: onSeeAll, child: Text(s.seeAll)),
             ],
           ),
         ),

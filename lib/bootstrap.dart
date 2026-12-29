@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'app/l10n/app_strings.dart';
 import 'core/storage/local_database.dart';
 import 'presentation/state/preferences_notifier.dart';
 
@@ -16,6 +17,7 @@ Future<void> bootstrap() async {
   final localDb = await LocalDatabase.open();
   final initialTheme = await prefs.readThemeMode();
   final initialHaptics = await prefs.readHapticsEnabled();
+  final initialLocale = await prefs.readLocale();
 
   runApp(
     ProviderScope(
@@ -24,6 +26,7 @@ Future<void> bootstrap() async {
         appPrefsStoreProvider.overrideWithValue(prefs),
         initialThemeModeProvider.overrideWithValue(initialTheme),
         initialHapticsEnabledProvider.overrideWithValue(initialHaptics),
+        initialLocaleProvider.overrideWithValue(initialLocale),
       ],
       child: const PathBondhuApp(),
     ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -122,6 +123,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final catalogAsync = ref.watch(catalogProvider);
     final query = ref.watch(catalogQueryProvider);
     final sort = ref.watch(catalogSortProvider);
@@ -144,8 +146,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     return Column(
       children: <Widget>[
         StudyTopBar(
-          title: 'Explore',
-          subtitle: 'Find courses to study',
+          title: s.exploreTitle,
+          subtitle: s.exploreSubtitle,
           showBack: false,
           actions: <Widget>[
             StudyCircleIconButton(
@@ -176,6 +178,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _SearchPillField(
+                              hintText: s.searchCoursesHint,
                               controller: _searchCtrl,
                               hasText: _draftQuery.isNotEmpty,
                               onChanged: (v) =>
@@ -297,6 +300,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
 class _SearchPillField extends StatelessWidget {
   const _SearchPillField({
+    required this.hintText,
     required this.controller,
     required this.hasText,
     required this.onChanged,
@@ -304,6 +308,7 @@ class _SearchPillField extends StatelessWidget {
     required this.onClear,
   });
 
+  final String hintText;
   final TextEditingController controller;
   final bool hasText;
   final ValueChanged<String> onChanged;
@@ -324,7 +329,7 @@ class _SearchPillField extends StatelessWidget {
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
-          hintText: 'Search courses or topics',
+          hintText: hintText,
           filled: true,
           fillColor: colors.surfaceMuted,
           contentPadding: EdgeInsets.symmetric(

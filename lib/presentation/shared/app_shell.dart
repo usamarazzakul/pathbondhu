@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -44,10 +45,17 @@ class AdaptiveAppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     final sizeClass = windowSizeClassFor(MediaQuery.sizeOf(context).width);
     const pendingCount = 0;
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
+    final localizedTabs = <({IconData icon, IconData selected, String label})>[
+      (icon: _tabs[0].icon, selected: _tabs[0].selected, label: s.navHome),
+      (icon: _tabs[1].icon, selected: _tabs[1].selected, label: s.navCourses),
+      (icon: _tabs[2].icon, selected: _tabs[2].selected, label: s.navExplore),
+      (icon: _tabs[3].icon, selected: _tabs[3].selected, label: s.navProfile),
+    ];
     final content = Column(
       children: <Widget>[
         const SafeArea(bottom: false, child: OfflineBanner()),
@@ -69,7 +77,7 @@ class AdaptiveAppShell extends ConsumerWidget {
               spacing.md,
             ),
             child: _FloatingNavDock(
-              tabs: _tabs,
+              tabs: localizedTabs,
               currentIndex: navigationShell.currentIndex,
               pendingCount: pendingCount,
               onSelect: (i) => _go(context, ref, i),
@@ -91,19 +99,19 @@ class AdaptiveAppShell extends ConsumerWidget {
               onDestinationSelected: (i) => _go(context, ref, i),
               labelType: NavigationRailLabelType.all,
               destinations: <NavigationRailDestination>[
-                for (var i = 0; i < _tabs.length; i++)
+                for (var i = 0; i < localizedTabs.length; i++)
                   NavigationRailDestination(
                     icon: _TabIcon(
-                      icon: _tabs[i].icon,
+                      icon: localizedTabs[i].icon,
                       showDot: i == 3 && pendingCount > 0,
                       color: colors.inkSecondary,
                     ),
                     selectedIcon: _TabIcon(
-                      icon: _tabs[i].selected,
+                      icon: localizedTabs[i].selected,
                       showDot: i == 3 && pendingCount > 0,
                       color: colors.primary,
                     ),
-                    label: Text(_tabs[i].label),
+                    label: Text(localizedTabs[i].label),
                   ),
               ],
             ),

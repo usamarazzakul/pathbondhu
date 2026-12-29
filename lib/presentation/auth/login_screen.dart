@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -73,6 +74,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final motion = AppMotion.of(context);
@@ -95,9 +97,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   SizedBox(height: spacing.md),
                   Text(AppConstants.appName, style: textTheme.headlineLarge, textAlign: TextAlign.center),
                   SizedBox(height: spacing.xs),
-                  Text('Keep learning, even when your connection drops.', style: textTheme.bodyMedium?.copyWith(color: colors.inkSecondary), textAlign: TextAlign.center),
+                  Text(s.appTagline, style: textTheme.bodyMedium?.copyWith(color: colors.inkSecondary), textAlign: TextAlign.center),
                   SizedBox(height: spacing.xl),
-                  _ModeToggle(isRegister: _isRegister, enabled: !_submitting, onSelect: _setMode),
+                  _ModeToggle(strings: s, isRegister: _isRegister, enabled: !_submitting, onSelect: _setMode),
                   SizedBox(height: spacing.lg),
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: spacing.sm),
@@ -122,7 +124,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       textCapitalization: TextCapitalization.words,
                                       autofillHints: const <String>[AutofillHints.name],
                                       textInputAction: TextInputAction.next,
-                                      decoration: InputDecoration(labelText: 'Full name', prefixIcon: const ExcludeSemantics(child: Icon(Icons.person_outline_rounded)), errorText: _fieldErrors['name']),
+                                      decoration: InputDecoration(labelText: s.fullName, prefixIcon: const ExcludeSemantics(child: Icon(Icons.person_outline_rounded)), errorText: _fieldErrors['name']),
                                     ),
                                   )
                                 : const SizedBox.shrink(),
@@ -133,7 +135,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             autofillHints: const <String>[AutofillHints.email],
                             textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(labelText: 'Email', prefixIcon: const ExcludeSemantics(child: Icon(Icons.mail_outline_rounded)), errorText: _fieldErrors['email']),
+                            decoration: InputDecoration(labelText: s.email, prefixIcon: const ExcludeSemantics(child: Icon(Icons.mail_outline_rounded)), errorText: _fieldErrors['email']),
                           ),
                           SizedBox(height: spacing.md),
                           TextField(
@@ -144,7 +146,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _submitting ? null : _submit(),
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              labelText: s.password,
                               prefixIcon: const ExcludeSemantics(child: Icon(Icons.lock_outline_rounded)),
                               errorText: _fieldErrors['password'],
                               suffixIcon: _PasswordToggle(obscured: _obscurePassword, onTap: () => setState(() => _obscurePassword = !_obscurePassword)),
@@ -153,7 +155,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           if (!_isRegister)
                             Align(
                               alignment: Alignment.centerRight,
-                              child: TextButton(onPressed: _submitting ? null : () => context.push('/forgot-password'), child: const Text('Forgot password?')),
+                              child: TextButton(onPressed: _submitting ? null : () => context.push('/forgot-password'), child: Text(s.forgotPassword)),
                             )
                           else
                             SizedBox(height: spacing.lg),
@@ -161,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: _submitting ? null : _submit,
                             child: _submitting
                                 ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary, semanticsLabel: _isRegister ? 'Creating account' : 'Signing in'))
-                                : Text(_isRegister ? 'Create account' : 'Sign in'),
+                                : Text(_isRegister ? s.createAccount : s.signIn),
                           ),
                         ],
                       ),
@@ -173,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: <Widget>[
                       ExcludeSemantics(child: Icon(Icons.offline_pin_outlined, size: 16, color: colors.inkSecondary)),
                       SizedBox(width: spacing.xs),
-                      Flexible(child: Text('Offline-first study companion. Progress saves locally.', style: textTheme.bodySmall, textAlign: TextAlign.center)),
+                      Flexible(child: Text(s.authFooter, style: textTheme.bodySmall, textAlign: TextAlign.center)),
                     ],
                   ),
                 ],
@@ -187,7 +189,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 }
 
 class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.isRegister, required this.enabled, required this.onSelect});
+  const _ModeToggle({required this.strings, required this.isRegister, required this.enabled, required this.onSelect});
+  final AppStrings strings;
   final bool isRegister, enabled;
   final ValueChanged<bool> onSelect;
 
@@ -224,7 +227,7 @@ class _ModeToggle extends StatelessWidget {
             ),
             Row(
               children: <Widget>[
-                for (final item in const <(bool, String)>[(false, 'Sign in'), (true, 'Create account')])
+                for (final item in <(bool, String)>[(false, strings.signIn), (true, strings.createAccount)])
                   Expanded(
                     child: Semantics(
                       button: true,

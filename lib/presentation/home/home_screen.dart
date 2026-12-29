@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -60,6 +61,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider.select((s) => s.value));
+    final s = ref.watch(stringsProvider);
     final coursesAsync = ref.watch(myCoursesProvider);
     final catalogAsync = ref.watch(catalogProvider);
     final spacing = AppSpacing.of(context);
@@ -116,6 +118,7 @@ class HomeScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               _NewLearnerHeroCard(
+                                strings: s,
                                 onExplore: () {
                                   fireHaptic(context, ref, (h) => h.select);
                                   context.go('/explore');
@@ -143,10 +146,9 @@ class HomeScreen extends ConsumerWidget {
                           sliver: SliverToBoxAdapter(
                             child: StateEmptyView(
                               icon: Icons.explore_outlined,
-                              title: 'Catalog unavailable offline',
-                              message:
-                                  'Reconnect briefly to load available courses.',
-                              actionLabel: 'Retry',
+                              title: s.catalogOfflineTitle,
+                              message: s.catalogOfflineMsg,
+                              actionLabel: s.retry,
                               onAction: () => ref.invalidate(catalogProvider),
                             ),
                           ),
@@ -175,7 +177,7 @@ class HomeScreen extends ConsumerWidget {
                               children: <Widget>[
                                 Expanded(
                                   child: Text(
-                                    'Popular courses',
+                                    s.popularCourses,
                                     style: textTheme.titleLarge,
                                   ),
                                 ),
@@ -184,7 +186,7 @@ class HomeScreen extends ConsumerWidget {
                                     fireHaptic(context, ref, (h) => h.select);
                                     context.go('/explore');
                                   },
-                                  child: const Text('See all'),
+                                  child: Text(s.seeAll),
                                 ),
                               ],
                             ),
@@ -243,6 +245,7 @@ class HomeScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _ContinueHeroCard(
+                              strings: s,
                               item: hero,
                               onResume: () {
                                 fireHaptic(context, ref, (h) => h.select);
@@ -261,6 +264,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             SizedBox(height: spacing.lg),
                             _StudyStatsLine(
+                              strings: s,
                               enrolledCount: items.length,
                               completedCount: completedCount,
                               onTap: () {
@@ -275,7 +279,7 @@ class HomeScreen extends ConsumerWidget {
                               children: <Widget>[
                                 Expanded(
                                   child: Text(
-                                    'Your courses',
+                                    s.yourCourses,
                                     style: textTheme.titleLarge,
                                   ),
                                 ),
@@ -284,7 +288,7 @@ class HomeScreen extends ConsumerWidget {
                                     fireHaptic(context, ref, (h) => h.select);
                                     context.go('/courses');
                                   },
-                                  child: const Text('See all'),
+                                  child: Text(s.seeAll),
                                 ),
                               ],
                             ),
@@ -459,8 +463,13 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _ContinueHeroCard extends StatelessWidget {
-  const _ContinueHeroCard({required this.item, required this.onResume});
+  const _ContinueHeroCard({
+    required this.strings,
+    required this.item,
+    required this.onResume,
+  });
 
+  final AppStrings strings;
   final EnrolledCourseItem item;
   final VoidCallback onResume;
 
@@ -529,8 +538,11 @@ class _ContinueHeroCard extends StatelessWidget {
                             SizedBox(height: spacing.xs),
                             Text(
                               item.lastLessonTitle != null
-                                  ? 'Up next: ${item.lastLessonTitle}'
-                                  : '${item.completedLessons} of $total lessons done',
+                                  ? strings.upNext(item.lastLessonTitle!)
+                                  : strings.completedOfTotal(
+                                      item.completedLessons,
+                                      total,
+                                    ),
                               style: textTheme.bodyMedium?.copyWith(
                                 color: colors.onHeroMuted,
                                 fontFeatures: AppTypography.tabularFigures,
@@ -538,7 +550,10 @@ class _ContinueHeroCard extends StatelessWidget {
                             ),
                             SizedBox(height: spacing.xs / 2),
                             Text(
-                              '${item.completedLessons} of $total lessons completed',
+                              strings.completedOfTotal(
+                                item.completedLessons,
+                                total,
+                              ),
                               style: textTheme.labelSmall?.copyWith(
                                 color: colors.onHeroMuted,
                                 fontFeatures: AppTypography.tabularFigures,
@@ -575,10 +590,10 @@ class _ContinueHeroCard extends StatelessWidget {
                     ),
                     label: Text(
                       item.isCompleted
-                          ? 'Review course'
+                          ? strings.reviewCourse
                           : (item.lastPositionSeconds > 0
-                                ? 'Resume at $mm:$ss'
-                                : 'Resume lesson'),
+                                ? strings.resumeAt('$mm:$ss')
+                                : strings.resumeLesson),
                     ),
                   ),
                 ],
@@ -593,8 +608,9 @@ class _ContinueHeroCard extends StatelessWidget {
 
 /// Welcoming hero shown when the student has no enrolled courses yet.
 class _NewLearnerHeroCard extends StatelessWidget {
-  const _NewLearnerHeroCard({required this.onExplore});
+  const _NewLearnerHeroCard({required this.strings, required this.onExplore});
 
+  final AppStrings strings;
   final VoidCallback onExplore;
 
   @override
@@ -623,21 +639,21 @@ class _NewLearnerHeroCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Ready to start',
+                    strings.readyToStart,
                     style: textTheme.labelMedium?.copyWith(
                       color: colors.onHeroMuted,
                     ),
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
-                    'Pick your first course',
+                    strings.pickFirstCourse,
                     style: textTheme.headlineMedium?.copyWith(
                       color: colors.onHero,
                     ),
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
-                    'Enroll in any topic below to save lessons and study offline.',
+                    strings.pickFirstSubtitle,
                     style: textTheme.bodyMedium?.copyWith(
                       color: colors.onHeroMuted,
                     ),
@@ -659,7 +675,7 @@ class _NewLearnerHeroCard extends StatelessWidget {
                     icon: const ExcludeSemantics(
                       child: Icon(Icons.explore_outlined),
                     ),
-                    label: const Text('Explore catalog'),
+                    label: Text(strings.exploreCatalog),
                   ),
                 ],
               ),
@@ -697,11 +713,13 @@ class _HeroContourPainter extends CustomPainter {
 /// Hairline-ruled editorial stats strip replacing 3 boxy outline cards.
 class _StudyStatsLine extends StatelessWidget {
   const _StudyStatsLine({
+    required this.strings,
     required this.enrolledCount,
     required this.completedCount,
     required this.onTap,
   });
 
+  final AppStrings strings;
   final int enrolledCount;
   final int completedCount;
   final VoidCallback onTap;
@@ -721,15 +739,15 @@ class _StudyStatsLine extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Expanded(
-                child: _InlineStat(value: '$enrolledCount', label: 'Enrolled'),
+                child: _InlineStat(value: '$enrolledCount', label: strings.enrolled),
               ),
               VerticalDivider(width: 1, color: colors.border),
               Expanded(
-                child: _InlineStat(value: '$completedCount', label: 'Completed'),
+                child: _InlineStat(value: '$completedCount', label: strings.completed),
               ),
               VerticalDivider(width: 1, color: colors.border),
               Expanded(
-                child: _InlineStat(value: '$inProgress', label: 'In progress'),
+                child: _InlineStat(value: '$inProgress', label: strings.inProgress),
               ),
             ],
           ),
@@ -778,9 +796,10 @@ class _QuickLinksStrip extends ConsumerWidget {
     final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    const links = <({IconData icon, String label, String route})>[
-      (icon: Icons.bookmark_outline_rounded, label: 'Bookmarks', route: '/bookmarks'),
-      (icon: Icons.edit_note_rounded, label: 'Study notes', route: '/notes'),
+    final s = ref.watch(stringsProvider);
+    final links = <({IconData icon, String label, String route})>[
+      (icon: Icons.bookmark_outline_rounded, label: s.bookmarks, route: '/bookmarks'),
+      (icon: Icons.edit_note_rounded, label: s.studyNotes, route: '/notes'),
     ];
 
     return Container(

@@ -39,15 +39,15 @@ abstract final class ThemePrimitives {
   static const Color amber74 = Color(0xFFEEC25E); // accent / pending dark
   static const Color amber20 = Color(0xFF332914); // soft gold dark
 
-  // Refined editorial category washes (balanced light & dark pairs).
+  // Refined editorial category washes (harmonious Oxford Cobalt & neutral slate pairs).
   static const Color indigo94 = Color(0xFFECEFFA);
-  static const Color indigo22 = Color(0xFF1F273B);
-  static const Color sage93 = Color(0xFFEDF5F0);
-  static const Color sage21 = Color(0xFF1B2B23);
-  static const Color sand94 = Color(0xFFF8F3E8);
-  static const Color sand22 = Color(0xFF2D271B);
-  static const Color rose94 = Color(0xFFF9EEEE);
-  static const Color rose22 = Color(0xFF332023);
+  static const Color indigo22 = Color(0xFF1C2333);
+  static const Color sage93 = Color(0xFFECF3F1);
+  static const Color sage21 = Color(0xFF1B242B);
+  static const Color sand94 = Color(0xFFF3F1EC);
+  static const Color sand22 = Color(0xFF21242D);
+  static const Color rose94 = Color(0xFFEEF1F8);
+  static const Color rose22 = Color(0xFF1D2230);
 
   // Semantic outcome tones (all verified >= 4.5:1 AA contrast).
   static const Color green30 = Color(0xFF166534);

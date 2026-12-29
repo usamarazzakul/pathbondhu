@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -105,16 +106,17 @@ class _WatchHistoryScreenState extends ConsumerState<WatchHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final now = ref.read(clockProvider).now().toLocal();
 
     return Scaffold(
       backgroundColor: colors.canvas,
       appBar: StudyTopBar(
-        title: 'History',
+        title: s.historyTitle,
         subtitle: _loading || _error != null || _entries.isEmpty
             ? null
-            : '${_entries.length} recently played',
+            : '${_entries.length}',
       ),
       body: SafeArea(
         top: false,
@@ -122,6 +124,7 @@ class _WatchHistoryScreenState extends ConsumerState<WatchHistoryScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: _HistoryBody(
+              strings: s,
               loading: _loading,
               error: _error,
               entries: _entries,
@@ -151,6 +154,7 @@ final class _HistoryEntry {
 
 class _HistoryBody extends StatelessWidget {
   const _HistoryBody({
+    required this.strings,
     required this.loading,
     required this.error,
     required this.entries,
@@ -160,6 +164,7 @@ class _HistoryBody extends StatelessWidget {
     required this.onTapEntry,
   });
 
+  final AppStrings strings;
   final bool loading;
   final Object? error;
   final List<_HistoryEntry> entries;
@@ -173,9 +178,9 @@ class _HistoryBody extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final itemDay = DateTime(local.year, local.month, local.day);
     final diffDays = today.difference(itemDay).inDays;
-    if (diffDays <= 0) return 'Today';
-    if (diffDays == 1) return 'Yesterday';
-    return 'Earlier';
+    if (diffDays <= 0) return strings.today;
+    if (diffDays == 1) return strings.yesterday;
+    return strings.earlier;
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/haptic_theme.dart';
 
 /// Persists device-level UI preferences independently of user logout wipes.
@@ -14,6 +15,7 @@ final class AppPrefsStore {
 
   static const String _themeKey = 'pb_pref_theme_mode';
   static const String _hapticsKey = 'pb_pref_haptics';
+  static const String _localeKey = 'pb_pref_locale';
 
   Future<ThemeMode> readThemeMode() async {
     try {
@@ -48,6 +50,23 @@ final class AppPrefsStore {
   Future<void> writeHapticsEnabled(bool enabled) async {
     try {
       await _storage.write(key: _hapticsKey, value: enabled ? 'true' : 'false');
+    } on Object {
+      // Ignore storage write failures on unsupported platforms/tests.
+    }
+  }
+
+  Future<AppLocale> readLocale() async {
+    try {
+      final raw = await _storage.read(key: _localeKey);
+      return raw == 'bn' ? AppLocale.bn : AppLocale.en;
+    } on Object {
+      return AppLocale.en;
+    }
+  }
+
+  Future<void> writeLocale(AppLocale locale) async {
+    try {
+      await _storage.write(key: _localeKey, value: locale.name);
     } on Object {
       // Ignore storage write failures on unsupported platforms/tests.
     }
@@ -101,4 +120,10 @@ void fireHaptic(
   if (!ref.read(hapticsEnabledProvider)) return;
   final cb = slot(HapticTheme.of(context));
   if (cb != null) unawaited(cb());
+}
+
+/// Switches active language immediately and persists it across restarts/logout.
+void setAppLocale(WidgetRef ref, AppLocale locale) {
+  ref.read(localeProvider.notifier).setLocale(locale);
+  unawaited(ref.read(appPrefsStoreProvider).writeLocale(locale));
 }

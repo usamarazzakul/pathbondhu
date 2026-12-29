@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -117,6 +118,7 @@ class _NotesHubScreenState extends ConsumerState<NotesHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final filtered = _filtered;
@@ -124,10 +126,10 @@ class _NotesHubScreenState extends ConsumerState<NotesHubScreen> {
     return Scaffold(
       backgroundColor: colors.canvas,
       appBar: StudyTopBar(
-        title: 'Notes',
+        title: s.notesTitle,
         subtitle: _loading || _error != null
             ? null
-            : '${_allNotes.length} saved notes',
+            : '${_allNotes.length}',
       ),
       body: SafeArea(
         top: false,
@@ -144,6 +146,7 @@ class _NotesHubScreenState extends ConsumerState<NotesHubScreen> {
                     spacing.sm,
                   ),
                   child: _SearchPill(
+                    hintText: s.searchNotesHint,
                     controller: _searchCtrl,
                     query: _query,
                     onChanged: (v) => setState(() => _query = v),
@@ -180,12 +183,14 @@ final class _NoteListItem {
 
 class _SearchPill extends StatelessWidget {
   const _SearchPill({
+    required this.hintText,
     required this.controller,
     required this.query,
     required this.onChanged,
     required this.onClear,
   });
 
+  final String hintText;
   final TextEditingController controller;
   final String query;
   final ValueChanged<String> onChanged;
@@ -214,7 +219,7 @@ class _SearchPill extends StatelessWidget {
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Search notes or lesson titles',
+                hintText: hintText,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: spacing.sm,

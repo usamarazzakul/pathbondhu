@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
@@ -31,7 +33,7 @@ IconData iconForCategory(String category) {
 
 /// Crafted Quiet Study Notebook course card with a category emblem tile,
 /// clear scannable hierarchy, tabular metrics, and smooth subtle depth.
-class CourseSummaryCard extends StatelessWidget {
+class CourseSummaryCard extends ConsumerWidget {
   const CourseSummaryCard({
     super.key,
     required this.course,
@@ -48,7 +50,8 @@ class CourseSummaryCard extends StatelessWidget {
   final VoidCallback? onToggleBookmark;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final shapes = AppShapes.of(context);
@@ -193,7 +196,7 @@ class CourseSummaryCard extends StatelessWidget {
                         ),
                         SizedBox(width: spacing.xs),
                         Text(
-                          'Done',
+                          s.done,
                           style: textTheme.labelSmall?.copyWith(
                             color: colors.statusSynced,
                             fontWeight: FontWeight.w700,
@@ -223,9 +226,7 @@ class CourseSummaryCard extends StatelessWidget {
                     ),
                     SizedBox(width: spacing.xs),
                     Text(
-                      course.lessonCount == 1
-                          ? '1 lesson'
-                          : '${course.lessonCount} lessons',
+                      s.lessonCount(course.lessonCount),
                       style: textTheme.labelSmall?.copyWith(
                         color: colors.inkSecondary,
                         fontFeatures: AppTypography.tabularFigures,
@@ -264,7 +265,7 @@ class CourseSummaryCard extends StatelessWidget {
                           shape: shapes.pillShape(),
                         ),
                         child: Text(
-                          course.isFree ? 'Free' : '${course.price} BDT',
+                          course.isFree ? s.free : '${course.price} BDT',
                           style: textTheme.labelSmall?.copyWith(
                             color: course.isFree
                                 ? colors.primary

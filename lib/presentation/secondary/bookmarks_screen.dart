@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -220,6 +221,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
     final total = _courses.length + _videoBookmarks.length;
@@ -227,8 +229,8 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
     return Scaffold(
       backgroundColor: colors.canvas,
       appBar: StudyTopBar(
-        title: 'Bookmarks',
-        subtitle: _loading || _error != null ? null : '$total saved offline',
+        title: s.bookmarks,
+        subtitle: _loading || _error != null ? null : '$total ${s.saved}',
       ),
       body: SafeArea(
         top: false,
@@ -245,6 +247,7 @@ class _BookmarksScreenState extends ConsumerState<BookmarksScreen> {
                     spacing.md,
                   ),
                   child: _BookmarksTabBar(
+                    strings: s,
                     selectedIndex: _tabIndex,
                     courseCount: _courses.length,
                     videoCount: _videoBookmarks.length,
@@ -296,12 +299,14 @@ final class _VideoBookmarkItem {
 
 class _BookmarksTabBar extends StatelessWidget {
   const _BookmarksTabBar({
+    required this.strings,
     required this.selectedIndex,
     required this.courseCount,
     required this.videoCount,
     required this.onSelect,
   });
 
+  final AppStrings strings;
   final int selectedIndex;
   final int courseCount;
   final int videoCount;
@@ -315,8 +320,8 @@ class _BookmarksTabBar extends StatelessWidget {
     final motion = AppMotion.of(context);
     final textTheme = Theme.of(context).textTheme;
     final tabs = <({String label, int count})>[
-      (label: 'Courses', count: courseCount),
-      (label: 'Videos', count: videoCount),
+      (label: strings.coursesTab, count: courseCount),
+      (label: strings.videosTab, count: videoCount),
     ];
 
     return DecoratedBox(

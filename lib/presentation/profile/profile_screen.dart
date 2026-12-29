@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -132,6 +133,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider.select((s) => s.value));
     final themeMode = ref.watch(themeModeProvider);
+    final locale = ref.watch(localeProvider);
+    final s = ref.watch(stringsProvider);
     final hapticsEnabled = ref.watch(hapticsEnabledProvider);
     final online = ref.watch(isOnlineProvider).value ?? true;
     final pending = ref.watch(pendingSyncCountProvider).value ?? 0;
@@ -144,9 +147,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         MediaQuery.removePadding(
           context: context,
           removeTop: !online,
-          child: const StudyTopBar(
-            title: 'Profile',
-            subtitle: 'Account, theme & offline sync',
+          child: StudyTopBar(
+            title: s.profileTitle,
+            subtitle: s.profileSubtitle,
             showBack: false,
           ),
         ),
@@ -174,10 +177,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   SizedBox(height: spacing.lg),
                   _AppearanceCard(
                     themeMode: themeMode,
+                    locale: locale,
+                    strings: s,
                     hapticsEnabled: hapticsEnabled,
                     onThemeChanged: (mode) {
                       fireHaptic(context, ref, (h) => h.select);
                       ref.read(themeModeProvider.notifier).setMode(mode);
+                    },
+                    onLocaleChanged: (next) {
+                      fireHaptic(context, ref, (h) => h.select);
+                      setAppLocale(ref, next);
                     },
                     onHapticsChanged: (enabled) {
                       ref
@@ -188,6 +197,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   SizedBox(height: spacing.lg),
                   _LibraryLinksCard(
+                    strings: s,
                     onNavigate: (route) {
                       fireHaptic(context, ref, (h) => h.select);
                       unawaited(context.push(route));
@@ -195,6 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   SizedBox(height: spacing.lg),
                   _SyncPreviewCard(
+                    strings: s,
                     online: online,
                     pending: pending,
                     cachedCount: diag.cachedEntityCount,
@@ -217,7 +228,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     icon: const ExcludeSemantics(
                       child: Icon(Icons.logout_rounded),
                     ),
-                    label: const Text('Sign out'),
+                    label: Text(s.signOut),
                   ),
                 ],
               ),
@@ -344,14 +355,20 @@ class _IdentityCard extends StatelessWidget {
 class _AppearanceCard extends StatelessWidget {
   const _AppearanceCard({
     required this.themeMode,
+    required this.locale,
+    required this.strings,
     required this.hapticsEnabled,
     required this.onThemeChanged,
+    required this.onLocaleChanged,
     required this.onHapticsChanged,
   });
 
   final ThemeMode themeMode;
+  final AppLocale locale;
+  final AppStrings strings;
   final bool hapticsEnabled;
   final ValueChanged<ThemeMode> onThemeChanged;
+  final ValueChanged<AppLocale> onLocaleChanged;
   final ValueChanged<bool> onHapticsChanged;
 
   @override
@@ -363,12 +380,12 @@ class _AppearanceCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final animDuration = AppMotion.resolve(context, motion.fast);
 
-    const options = <({ThemeMode mode, String label, IconData icon})>[
-      (mode: ThemeMode.light, label: 'Light', icon: Icons.light_mode_outlined),
-      (mode: ThemeMode.dark, label: 'Dark', icon: Icons.dark_mode_outlined),
+    final options = <({ThemeMode mode, String label, IconData icon})>[
+      (mode: ThemeMode.light, label: strings.themeLight, icon: Icons.light_mode_outlined),
+      (mode: ThemeMode.dark, label: strings.themeDark, icon: Icons.dark_mode_outlined),
       (
         mode: ThemeMode.system,
-        label: 'System',
+        label: strings.themeSystem,
         icon: Icons.settings_brightness_outlined,
       ),
     ];
@@ -391,7 +408,7 @@ class _AppearanceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Appearance & feedback', style: textTheme.titleMedium),
+                Text(strings.appearanceTitle, style: textTheme.titleMedium),
                 SizedBox(height: spacing.md),
                 Container(
                   padding: EdgeInsets.all(spacing.xs),
@@ -465,6 +482,60 @@ class _AppearanceCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                SizedBox(height: spacing.md),
+                Text(strings.languageLabel, style: textTheme.labelLarge),
+                SizedBox(height: spacing.xs),
+                Container(
+                  padding: EdgeInsets.all(spacing.xs),
+                  decoration: ShapeDecoration(
+                    color: colors.surfaceMuted,
+                    shape: shapes.controlShape(),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      for (final lang in const <(AppLocale, String)>[
+                        (AppLocale.en, 'English'),
+                        (AppLocale.bn, 'বাংলা'),
+                      ])
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: lang.$1 == locale,
+                            label: lang.$2,
+                            child: InkWell(
+                              onTap: () => onLocaleChanged(lang.$1),
+                              customBorder: shapes.controlShape(),
+                              child: AnimatedContainer(
+                                duration: animDuration,
+                                curve: motion.enterCurve,
+                                constraints: BoxConstraints(
+                                  minHeight: spacing.touchTarget,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: ShapeDecoration(
+                                  color: lang.$1 == locale
+                                      ? colors.surface
+                                      : colors.surfaceMuted,
+                                  shape: shapes.controlShape(),
+                                ),
+                                child: Text(
+                                  lang.$2,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: lang.$1 == locale
+                                        ? colors.primary
+                                        : colors.inkSecondary,
+                                    fontWeight: lang.$1 == locale
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -477,9 +548,9 @@ class _AppearanceCard extends StatelessWidget {
             secondary: ExcludeSemantics(
               child: Icon(Icons.vibration_rounded, color: colors.primary),
             ),
-            title: Text('Haptic feedback', style: textTheme.bodyLarge),
+            title: Text(strings.hapticFeedback, style: textTheme.bodyLarge),
             subtitle: Text(
-              'Subtle tactile cues on taps and sync',
+              strings.hapticSubtitle,
               style: textTheme.bodySmall,
             ),
             value: hapticsEnabled,
@@ -492,8 +563,9 @@ class _AppearanceCard extends StatelessWidget {
 }
 
 class _LibraryLinksCard extends StatelessWidget {
-  const _LibraryLinksCard({required this.onNavigate});
+  const _LibraryLinksCard({required this.strings, required this.onNavigate});
 
+  final AppStrings strings;
   final ValueChanged<String> onNavigate;
 
   @override
@@ -503,29 +575,29 @@ class _LibraryLinksCard extends StatelessWidget {
     final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    const links = <({IconData icon, String title, String subtitle, String route})>[
+    final links = <({IconData icon, String title, String subtitle, String route})>[
       (
         icon: Icons.bookmark_outline_rounded,
-        title: 'Saved bookmarks',
-        subtitle: 'Courses you saved for later',
+        title: strings.savedBookmarks,
+        subtitle: strings.savedBookmarksSub,
         route: '/bookmarks',
       ),
       (
         icon: Icons.sticky_note_2_outlined,
-        title: 'All study notes',
-        subtitle: 'Search notes written across lessons',
+        title: strings.allStudyNotes,
+        subtitle: strings.allStudyNotesSub,
         route: '/notes',
       ),
       (
         icon: Icons.notifications_outlined,
-        title: 'Notifications',
-        subtitle: 'Course updates and reminders',
+        title: strings.notifications,
+        subtitle: strings.notificationsSub,
         route: '/notifications',
       ),
       (
         icon: Icons.manage_accounts_outlined,
-        title: 'Account & devices',
-        subtitle: 'Profile, password & active sessions',
+        title: strings.accountDevices,
+        subtitle: strings.accountDevicesSub,
         route: '/account',
       ),
     ];
@@ -545,7 +617,7 @@ class _LibraryLinksCard extends StatelessWidget {
               spacing.lg,
               spacing.sm,
             ),
-            child: Text('Learning library', style: textTheme.titleMedium),
+            child: Text(strings.learningLibrary, style: textTheme.titleMedium),
           ),
           for (var i = 0; i < links.length; i++) ...<Widget>[
             if (i > 0) Divider(height: 1, indent: spacing.lg, color: colors.border),
@@ -576,6 +648,7 @@ class _LibraryLinksCard extends StatelessWidget {
 
 class _SyncPreviewCard extends StatelessWidget {
   const _SyncPreviewCard({
+    required this.strings,
     required this.online,
     required this.pending,
     required this.cachedCount,
@@ -585,6 +658,7 @@ class _SyncPreviewCard extends StatelessWidget {
     required this.onSyncNow,
   });
 
+  final AppStrings strings;
   final bool online;
   final int pending;
   final int cachedCount;
@@ -615,7 +689,7 @@ class _SyncPreviewCard extends StatelessWidget {
             spacing: spacing.sm,
             runSpacing: spacing.sm,
             children: <Widget>[
-              Text('Offline sync', style: textTheme.titleMedium),
+              Text(strings.offlineSync, style: textTheme.titleMedium),
             ],
           ),
           SizedBox(height: spacing.md),
@@ -648,14 +722,14 @@ class _SyncPreviewCard extends StatelessWidget {
                         ),
                       )
                     : const ExcludeSemantics(child: Icon(Icons.sync_rounded)),
-                label: Text(syncing ? 'Syncing...' : 'Sync now'),
+                label: Text(syncing ? '...' : strings.syncNow),
               ),
               OutlinedButton.icon(
                 onPressed: onOpenDiagnostics,
                 icon: const ExcludeSemantics(
                   child: Icon(Icons.monitor_heart_outlined),
                 ),
-                label: const Text('Open sync diagnostics'),
+                label: Text(strings.openDiagnostics),
               ),
             ],
           ),
