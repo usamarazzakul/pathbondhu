@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -244,6 +245,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final bundleAsync = ref.watch(courseDetailProvider(widget.courseId));
     final spacing = AppSpacing.of(context);
 
@@ -363,6 +365,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                   ],
                   if (bundle.course.isEnrolled)
                     _CompleteLessonButton(
+                      strings: s,
                       completed: completed,
                       saving: _saving,
                       onPressed: () {
@@ -379,10 +382,11 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                       icon: const ExcludeSemantics(
                         child: Icon(Icons.lock_open_rounded),
                       ),
-                      label: const Text('Enroll to track progress'),
+                      label: Text(s.enrollToTrack),
                     ),
                   SizedBox(height: spacing.md),
                   _LessonNavBar(
+                    strings: s,
                     prevLesson: prevLesson,
                     nextLesson: nextLesson,
                     onNavigate: _navigateToLesson,
@@ -485,11 +489,13 @@ class _ArticleReaderCard extends StatelessWidget {
 
 class _CompleteLessonButton extends StatelessWidget {
   const _CompleteLessonButton({
+    required this.strings,
     required this.completed,
     required this.saving,
     required this.onPressed,
   });
 
+  final AppStrings strings;
   final bool completed;
   final bool saving;
   final VoidCallback onPressed;
@@ -527,7 +533,7 @@ class _CompleteLessonButton extends StatelessWidget {
             ),
           ),
           label: Text(
-            completed ? 'Completed · tap to undo' : 'Mark complete',
+            completed ? strings.completedUndo : strings.markComplete,
           ),
         ),
       ),
@@ -537,11 +543,13 @@ class _CompleteLessonButton extends StatelessWidget {
 
 class _LessonNavBar extends StatelessWidget {
   const _LessonNavBar({
+    required this.strings,
     required this.prevLesson,
     required this.nextLesson,
     required this.onNavigate,
   });
 
+  final AppStrings strings;
   final LessonEntity? prevLesson;
   final LessonEntity? nextLesson;
   final ValueChanged<LessonEntity> onNavigate;
@@ -570,7 +578,7 @@ class _LessonNavBar extends StatelessWidget {
               icon: const ExcludeSemantics(
                 child: Icon(Icons.arrow_back_rounded, size: 18),
               ),
-              label: const Text('Previous'),
+              label: Text(strings.previous),
             ),
             OutlinedButton.icon(
               onPressed: (nextLesson != null && !nextLocked)
@@ -585,7 +593,7 @@ class _LessonNavBar extends StatelessWidget {
                   size: 18,
                 ),
               ),
-              label: Text(nextLocked ? 'Next (locked)' : 'Next lesson'),
+              label: Text(nextLocked ? strings.nextLocked : strings.nextLesson),
             ),
           ],
         ),

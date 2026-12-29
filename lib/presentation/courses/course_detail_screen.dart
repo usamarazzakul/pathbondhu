@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
@@ -133,13 +134,14 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
     final detailAsync = ref.watch(courseDetailProvider(widget.courseId));
     final spacing = AppSpacing.of(context);
     final bundle = detailAsync.value;
 
     return Scaffold(
       appBar: StudyTopBar(
-        title: 'Course overview',
+        title: s.courseOverview,
         subtitle: bundle?.course.category,
         actions: <Widget>[
           if (bundle != null)
@@ -193,6 +195,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
                     ],
                     SizedBox(height: spacing.lg),
                     _CourseActionBar(
+                      strings: s,
                       course: data.course,
                       enrolling: _enrolling,
                       togglingBookmark: _togglingBookmark,
@@ -580,6 +583,7 @@ class _ExpandableDescriptionState extends State<_ExpandableDescription> {
 
 class _CourseActionBar extends StatelessWidget {
   const _CourseActionBar({
+    required this.strings,
     required this.course,
     required this.enrolling,
     required this.togglingBookmark,
@@ -593,6 +597,7 @@ class _CourseActionBar extends StatelessWidget {
     required this.onOpenReviews,
   });
 
+  final AppStrings strings;
   final CourseEntity course;
   final bool enrolling;
   final bool togglingBookmark;
@@ -607,10 +612,11 @@ class _CourseActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = strings;
     final spacing = AppSpacing.of(context);
     final enrolledLabel = hasUnfinishedUnlocked
-        ? (hasAnyCompleted ? 'Resume lesson' : 'Start course')
-        : 'Review course';
+        ? (hasAnyCompleted ? s.resumeLesson : s.startCourse)
+        : s.reviewCourse;
 
     return Wrap(
       spacing: spacing.sm,
@@ -653,21 +659,21 @@ class _CourseActionBar extends StatelessWidget {
               size: 18,
             ),
           ),
-          label: Text(course.isBookmarked ? 'Saved' : 'Save'),
+          label: Text(course.isBookmarked ? s.saved : s.save),
         ),
         OutlinedButton.icon(
           onPressed: onOpenChat,
           icon: const ExcludeSemantics(
             child: Icon(Icons.forum_outlined, size: 18),
           ),
-          label: const Text('Discussion'),
+          label: Text(s.discussion),
         ),
         OutlinedButton.icon(
           onPressed: onOpenReviews,
           icon: const ExcludeSemantics(
             child: Icon(Icons.rate_review_outlined, size: 18),
           ),
-          label: const Text('Reviews'),
+          label: Text(s.reviews),
         ),
       ],
     );

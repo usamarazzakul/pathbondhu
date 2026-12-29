@@ -217,11 +217,13 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
                                 _OverallProgressSummary(
+                                  strings: s,
                                   items: items,
                                   completedCourses: completedCount,
                                 ),
                                 SizedBox(height: spacing.lg),
                                 _FilterPillRow(
+                                  strings: s,
                                   selectedFilter: _showAll ? null : filter,
                                   inProgressCount: inProgressCount,
                                   completedCount: completedCount,
@@ -287,10 +289,12 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
 
 class _OverallProgressSummary extends StatelessWidget {
   const _OverallProgressSummary({
+    required this.strings,
     required this.items,
     required this.completedCourses,
   });
 
+  final AppStrings strings;
   final List<EnrolledCourseItem> items;
   final int completedCourses;
 
@@ -329,7 +333,7 @@ class _OverallProgressSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Overall progress',
+                  strings.overallProgress,
                   style: textTheme.labelMedium?.copyWith(
                     color: colors.primary,
                     fontWeight: FontWeight.w700,
@@ -337,14 +341,14 @@ class _OverallProgressSummary extends StatelessWidget {
                 ),
                 SizedBox(height: spacing.xs / 2),
                 Text(
-                  '$totalCompleted / $totalLessons lessons',
+                  '$totalCompleted / $totalLessons',
                   style: textTheme.headlineMedium?.copyWith(
                     fontFeatures: AppTypography.tabularFigures,
                   ),
                 ),
                 SizedBox(height: spacing.xs / 2),
                 Text(
-                  '$completedCourses finished, $activeCourses active',
+                  strings.activeSummary(completedCourses, activeCourses),
                   style: textTheme.bodySmall?.copyWith(
                     color: colors.inkSecondary,
                     fontFeatures: AppTypography.tabularFigures,
@@ -361,6 +365,7 @@ class _OverallProgressSummary extends StatelessWidget {
 
 class _FilterPillRow extends StatelessWidget {
   const _FilterPillRow({
+    required this.strings,
     required this.selectedFilter,
     required this.inProgressCount,
     required this.completedCount,
@@ -370,6 +375,7 @@ class _FilterPillRow extends StatelessWidget {
     required this.onSelectAll,
   });
 
+  final AppStrings strings;
   final MyCourseFilter? selectedFilter;
   final int inProgressCount;
   final int completedCount;
@@ -386,28 +392,28 @@ class _FilterPillRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           _CountFilterPill(
-            label: 'In progress',
+            label: strings.inProgress,
             count: inProgressCount,
             selected: selectedFilter == MyCourseFilter.inProgress,
             onTap: () => onSelectFilter(MyCourseFilter.inProgress),
           ),
           SizedBox(width: spacing.sm),
           _CountFilterPill(
-            label: 'Completed',
+            label: strings.completed,
             count: completedCount,
             selected: selectedFilter == MyCourseFilter.completed,
             onTap: () => onSelectFilter(MyCourseFilter.completed),
           ),
           SizedBox(width: spacing.sm),
           _CountFilterPill(
-            label: 'Saved',
+            label: strings.filterSaved,
             count: savedOfflineCount,
             selected: selectedFilter == MyCourseFilter.savedOffline,
             onTap: () => onSelectFilter(MyCourseFilter.savedOffline),
           ),
           SizedBox(width: spacing.sm),
           _CountFilterPill(
-            label: 'All',
+            label: strings.filterAll,
             count: allCount,
             selected: selectedFilter == null,
             onTap: onSelectAll,
