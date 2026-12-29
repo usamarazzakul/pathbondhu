@@ -6,7 +6,7 @@
 - **Local DB:** `sqflite` + `path` (`sqflite_common_ffi` in tests)
 - **Tested Physical Device:** Samsung Galaxy S22 (`SM S901U1`, Android 16 / API 36, `android-arm64`)
 - **Design Audit:** `flutter-unslop` **`4 / 100` (`designed`)** · `unslop-anything` **`0` findings**
-- **Release APK Size & SHA-256:** *Recorded after final `flutter build apk --release`*
+- **Release APK Size & SHA-256:** `56.28 MB` (`59,012,843 bytes`) · `C514E448F03FE9B5FC88D20317B17B3FCC6B16B5D3BE8D8720C77BEB4285F642` (built from `195a827`)
 
 ## Key Trade-Offs
 - **`sqflite` + durable outbox queue:** Survives OS kills/restarts and keeps offline progress reliable without codegen overhead.
