@@ -109,6 +109,9 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => LessonViewerScreen(
           courseId: state.pathParameters['courseId']!,
           lessonId: state.pathParameters['lessonId']!,
+          initialSeekSeconds: int.tryParse(
+            state.uri.queryParameters['at'] ?? '',
+          ),
         ),
       ),
       GoRoute(

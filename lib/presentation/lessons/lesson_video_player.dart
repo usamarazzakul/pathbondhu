@@ -11,8 +11,10 @@ import '../../core/constants.dart';
 import '../../core/errors/result.dart';
 import '../../core/storage/token_store.dart';
 import '../../domain/entities/playback.dart';
+import '../../domain/entities/progress.dart';
 import '../state/app_providers.dart';
 import 'lesson_audio_card.dart';
+import 'lesson_bookmarks_sheet.dart';
 
 /// Streams lesson video or audio from `GET /lessons/{id}/playback` with resume
 /// position, replay from 00:00, playback speed control, audio studio UI, and
@@ -27,6 +29,9 @@ class LessonVideoPlayer extends ConsumerStatefulWidget {
     this.category = '',
     this.isAudio = false,
     this.onPositionChanged,
+    this.bookmarks = const <NoteEntity>[],
+    this.onAddBookmark,
+    this.onDeleteBookmark,
   });
 
   final String lessonId;
@@ -36,12 +41,15 @@ class LessonVideoPlayer extends ConsumerStatefulWidget {
   final String category;
   final bool isAudio;
   final ValueChanged<int>? onPositionChanged;
+  final List<NoteEntity> bookmarks;
+  final ValueChanged<int>? onAddBookmark;
+  final ValueChanged<NoteEntity>? onDeleteBookmark;
 
   @override
-  ConsumerState<LessonVideoPlayer> createState() => _LessonVideoPlayerState();
+  ConsumerState<LessonVideoPlayer> createState() => LessonVideoPlayerState();
 }
 
-class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
+class LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
     with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   LessonPlayback? _playback;
@@ -222,6 +230,16 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
     await ctrl.seekTo(Duration(milliseconds: clamped)); // media-seek
   }
 
+  /// Jumps directly to [seconds] and starts playback (used by bookmarks & notes).
+  Future<void> seekToSeconds(int seconds, {bool play = true}) async {
+    final ctrl = _controller;
+    if (ctrl == null) return;
+    await _seekMs(ctrl, seconds * 1000);
+    if (play && !ctrl.value.isPlaying) {
+      await ctrl.play();
+    }
+  }
+
   Future<void> _setSpeed(VideoPlayerController ctrl, double speed) async {
     setState(() => _speed = speed);
     await ctrl.setPlaybackSpeed(speed);
@@ -253,17 +271,38 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
     final maxMs = val.duration.inMilliseconds.clamp(1, 1 << 31);
     final posMs = val.position.inMilliseconds.clamp(0, maxMs);
 
+    final bookmarkBar = widget.onAddBookmark == null && widget.bookmarks.isEmpty
+        ? null
+        : _VideoBookmarksStrip(
+            bookmarks: widget.bookmarks,
+            currentSeconds: val.position.inSeconds,
+            onJumpSeconds: (sec) => unawaited(seekToSeconds(sec)),
+            onAddCurrent: widget.onAddBookmark == null
+                ? null
+                : () => widget.onAddBookmark!(val.position.inSeconds),
+            onDeleteBookmark: widget.onDeleteBookmark,
+          );
+
     if (_isAudio) {
-      return LessonAudioCard(
-        title: widget.title,
-        category: widget.category,
-        isPlaying: val.isPlaying,
-        posMs: posMs,
-        maxMs: val.duration.inMilliseconds,
-        speed: _speed,
-        onTogglePlay: () => unawaited(_togglePlayPause(ctrl)),
-        onSeekMs: (ms) => unawaited(_seekMs(ctrl, ms)),
-        onSelectSpeed: (s) => unawaited(_setSpeed(ctrl, s)),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          LessonAudioCard(
+            title: widget.title,
+            category: widget.category,
+            isPlaying: val.isPlaying,
+            posMs: posMs,
+            maxMs: val.duration.inMilliseconds,
+            speed: _speed,
+            onTogglePlay: () => unawaited(_togglePlayPause(ctrl)),
+            onSeekMs: (ms) => unawaited(_seekMs(ctrl, ms)),
+            onSelectSpeed: (s) => unawaited(_setSpeed(ctrl, s)),
+          ),
+          if (bookmarkBar != null) ...<Widget>[
+            SizedBox(height: AppSpacing.of(context).sm),
+            bookmarkBar,
+          ],
+        ],
       );
     }
 
@@ -272,9 +311,14 @@ class _LessonVideoPlayerState extends ConsumerState<LessonVideoPlayer>
       posMs: posMs,
       maxMs: maxMs,
       speed: _speed,
+      bookmarks: widget.bookmarks,
       onTogglePlay: () => unawaited(_togglePlayPause(ctrl)),
       onSeekMs: (ms) => unawaited(_seekMs(ctrl, ms)),
       onSelectSpeed: (s) => unawaited(_setSpeed(ctrl, s)),
+      onAddBookmark: widget.onAddBookmark == null
+          ? null
+          : () => widget.onAddBookmark!(val.position.inSeconds),
+      bookmarkBar: bookmarkBar,
     );
   }
 }
@@ -285,18 +329,29 @@ class _VideoDeckCard extends StatelessWidget {
     required this.posMs,
     required this.maxMs,
     required this.speed,
+    required this.bookmarks,
     required this.onTogglePlay,
     required this.onSeekMs,
     required this.onSelectSpeed,
+    this.onAddBookmark,
+    this.bookmarkBar,
   });
 
   final VideoPlayerController controller;
   final int posMs;
   final int maxMs;
   final double speed;
+  final List<NoteEntity> bookmarks;
   final VoidCallback onTogglePlay;
   final ValueChanged<int> onSeekMs;
   final ValueChanged<double> onSelectSpeed;
+  final VoidCallback? onAddBookmark;
+  final Widget? bookmarkBar;
+
+  bool get _hasBookmarkHere {
+    final sec = posMs ~/ 1000;
+    return bookmarks.any((b) => b.atSeconds != null && (b.atSeconds! - sec).abs() <= 1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -364,10 +419,42 @@ class _VideoDeckCard extends StatelessWidget {
               ),
               child: Column(
                 children: <Widget>[
-                  Slider(
-                    value: posMs.toDouble(),
-                    max: maxMs.toDouble(),
-                    onChanged: (v) => onSeekMs(v.round()),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final trackWidth =
+                          (constraints.maxWidth - 48).clamp(0.0, double.infinity);
+                      return Stack(
+                        alignment: Alignment.centerLeft,
+                        children: <Widget>[
+                          Slider(
+                            value: posMs.toDouble(),
+                            max: maxMs.toDouble(),
+                            onChanged: (v) => onSeekMs(v.round()),
+                          ),
+                          for (final b in bookmarks)
+                            if (b.atSeconds != null && maxMs > 0)
+                              Positioned(
+                                left: 24 +
+                                    ((b.atSeconds! * 1000) / maxMs)
+                                            .clamp(0.0, 1.0) *
+                                        trackWidth -
+                                    2,
+                                child: ExcludeSemantics(
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      width: 4,
+                                      height: 14,
+                                      decoration: ShapeDecoration(
+                                        color: colors.accent,
+                                        shape: shapes.pillShape(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      );
+                    },
                   ),
                   Row(
                     children: <Widget>[
@@ -411,6 +498,25 @@ class _VideoDeckCard extends StatelessWidget {
                         icon: const Icon(Icons.forward_10_rounded),
                       ),
                       const Spacer(),
+                      if (onAddBookmark != null)
+                        IconButton(
+                          tooltip: _hasBookmarkHere
+                              ? 'Bookmarked here'
+                              : 'Bookmark this timestamp',
+                          constraints: BoxConstraints(
+                            minWidth: spacing.touchTarget,
+                            minHeight: spacing.touchTarget,
+                          ),
+                          onPressed: onAddBookmark,
+                          icon: Icon(
+                            _hasBookmarkHere
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_add_outlined,
+                            color: _hasBookmarkHere
+                                ? colors.accent
+                                : colors.inkPrimary,
+                          ),
+                        ),
                       PlaybackSpeedButton(
                         speed: speed,
                         onSelected: onSelectSpeed,
@@ -440,11 +546,122 @@ class _VideoDeckCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (bookmarkBar != null) ...<Widget>[
+                    SizedBox(height: spacing.xs),
+                    bookmarkBar!,
+                  ],
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _VideoBookmarksStrip extends StatelessWidget {
+  const _VideoBookmarksStrip({
+    required this.bookmarks,
+    required this.currentSeconds,
+    required this.onJumpSeconds,
+    this.onAddCurrent,
+    this.onDeleteBookmark,
+  });
+
+  final List<NoteEntity> bookmarks;
+  final int currentSeconds;
+  final ValueChanged<int> onJumpSeconds;
+  final VoidCallback? onAddCurrent;
+  final ValueChanged<NoteEntity>? onDeleteBookmark;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          Semantics(
+            button: true,
+            label: 'Open video bookmarks list, ${bookmarks.length} saved',
+            child: InkWell(
+              onTap: () => unawaited(
+                showVideoBookmarksSheet(
+                  context: context,
+                  bookmarks: bookmarks,
+                  currentSeconds: currentSeconds,
+                  onSeekSeconds: onJumpSeconds,
+                  onAddCurrent: onAddCurrent,
+                  onDeleteBookmark: onDeleteBookmark,
+                ),
+              ),
+              customBorder: shapes.pillShape(),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: spacing.sm + 2,
+                  vertical: spacing.sm,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.bookmarks_outlined,
+                        size: 16,
+                        color: colors.primary,
+                      ),
+                    ),
+                    SizedBox(width: spacing.xs),
+                    Text(
+                      bookmarks.isEmpty
+                          ? 'Bookmarks'
+                          : 'Bookmarks (${bookmarks.length})',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          for (final b in bookmarks) ...<Widget>[
+            SizedBox(width: spacing.xs),
+            Semantics(
+              button: true,
+              label: 'Jump to ${formatMediaSeconds(b.atSeconds ?? 0)}: ${b.body}',
+              child: Material(
+                color: colors.accentSoft,
+                shape: shapes.pillShape(),
+                child: InkWell(
+                  onTap: () => onJumpSeconds(b.atSeconds ?? 0),
+                  customBorder: shapes.pillShape(),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: spacing.sm + 2,
+                      vertical: spacing.xs + 2,
+                    ),
+                    child: Text(
+                      formatMediaSeconds(b.atSeconds ?? 0),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colors.accent,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: AppTypography.tabularFigures,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

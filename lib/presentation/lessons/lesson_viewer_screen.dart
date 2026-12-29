@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_typography.dart';
 import '../../core/clock_provider.dart';
@@ -27,10 +28,12 @@ class LessonViewerScreen extends ConsumerStatefulWidget {
     super.key,
     required this.courseId,
     required this.lessonId,
+    this.initialSeekSeconds,
   });
 
   final String courseId;
   final String lessonId;
+  final int? initialSeekSeconds;
 
   @override
   ConsumerState<LessonViewerScreen> createState() => _LessonViewerScreenState();
@@ -38,6 +41,8 @@ class LessonViewerScreen extends ConsumerStatefulWidget {
 
 class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
   final _noteCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final _playerKey = GlobalKey<LessonVideoPlayerState>();
   final _positionSec = ValueNotifier<int>(0);
   bool _saving = false;
   bool _savingNote = false;
@@ -70,6 +75,7 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
   @override
   void dispose() {
     _noteCtrl.dispose();
+    _scrollCtrl.dispose();
     _positionSec.dispose();
     super.dispose();
   }
@@ -157,6 +163,74 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
     }
   }
 
+  Future<void> _addVideoBookmark(int seconds) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final stamp = formatMediaSeconds(seconds);
+    final alreadyExists = _notes.any(
+      (n) => n.atSeconds != null && (n.atSeconds! - seconds).abs() <= 1,
+    );
+    if (alreadyExists) {
+      fireHaptic(context, ref, (h) => h.select);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Already bookmarked around $stamp')),
+      );
+      return;
+    }
+    fireHaptic(context, ref, (h) => h.commit);
+    final res = await ref
+        .read(learningRepositoryProvider)
+        .saveNote(
+          lessonId: widget.lessonId,
+          body: 'Bookmark at $stamp',
+          atSeconds: seconds,
+        );
+    if (!mounted) return;
+    switch (res) {
+      case Ok<NoteEntity>():
+        await _loadNotes();
+        if (!mounted) return;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(content: Text('Bookmarked at $stamp')),
+        );
+      case Err<NoteEntity>(:final failure):
+        messenger.clearSnackBars();
+        messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  Future<void> _deleteNote(NoteEntity note) async {
+    final messenger = ScaffoldMessenger.of(context);
+    fireHaptic(context, ref, (h) => h.commit);
+    final res = await ref.read(learningRepositoryProvider).deleteNote(note.id);
+    if (!mounted) return;
+    switch (res) {
+      case Ok<void>():
+        await _loadNotes();
+        if (!mounted) return;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(const SnackBar(content: Text('Removed bookmark')));
+      case Err<void>(:final failure):
+        messenger.clearSnackBars();
+        messenger.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  void _jumpToSeconds(int seconds) {
+    fireHaptic(context, ref, (h) => h.select);
+    final motion = AppMotion.of(context);
+    if (_scrollCtrl.hasClients && _scrollCtrl.offset > 0) {
+      final dur = AppMotion.resolve(context, motion.normal);
+      if (dur == Duration.zero) {
+        _scrollCtrl.jumpTo(0);
+      } else {
+        unawaited(_scrollCtrl.animateTo(0, duration: dur, curve: motion.enterCurve));
+      }
+    }
+    unawaited(_playerKey.currentState?.seekToSeconds(seconds));
+  }
+
   void _navigateToLesson(LessonEntity target) {
     fireHaptic(context, ref, (h) => h.select);
     context.pushReplacement('/lesson/${widget.courseId}/${target.id}');
@@ -216,6 +290,12 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
         final now = ref.read(clockProvider).now();
         final typeLabel = _lessonTypeLabel(lesson.type);
 
+        final bookmarks = _notes
+            .where((n) => n.atSeconds != null)
+            .toList(growable: false)
+          ..sort((a, b) => (a.atSeconds ?? 0).compareTo(b.atSeconds ?? 0));
+        final resumeSec = widget.initialSeekSeconds ?? (progress?.positionSeconds ?? 0);
+
         return Scaffold(
           appBar: StudyTopBar(
             title: lesson.title,
@@ -225,16 +305,20 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
+                controller: _scrollCtrl,
                 padding: EdgeInsets.all(spacing.lg),
                 children: <Widget>[
                   if (hasMedia) ...<Widget>[
                     LessonVideoPlayer(
-                      key: ValueKey<String>(lesson.id),
+                      key: _playerKey,
                       lessonId: lesson.id,
                       title: lesson.title,
                       category: bundle.course.category,
                       isAudio: lesson.type == 'audio',
-                      initialResumeSeconds: progress?.positionSeconds ?? 0,
+                      initialResumeSeconds: resumeSec,
+                      bookmarks: bookmarks,
+                      onAddBookmark: (sec) => unawaited(_addVideoBookmark(sec)),
+                      onDeleteBookmark: (note) => unawaited(_deleteNote(note)),
                       onPositionChanged: (sec) {
                         if (_positionSec.value != sec) {
                           _positionSec.value = sec;
@@ -305,6 +389,8 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                     onToggleAttach: (v) =>
                         setState(() => _attachTimestamp = v),
                     onSaveNote: () => unawaited(_addNote()),
+                    onJumpSeconds: hasMedia ? _jumpToSeconds : null,
+                    onDeleteNote: (note) => unawaited(_deleteNote(note)),
                   ),
                   SizedBox(height: spacing.xl),
                 ],
@@ -545,6 +631,8 @@ class _StudyNotesSection extends StatelessWidget {
     required this.now,
     required this.onToggleAttach,
     required this.onSaveNote,
+    this.onJumpSeconds,
+    this.onDeleteNote,
   });
 
   final TextEditingController noteCtrl;
@@ -555,6 +643,8 @@ class _StudyNotesSection extends StatelessWidget {
   final DateTime now;
   final ValueChanged<bool> onToggleAttach;
   final VoidCallback onSaveNote;
+  final ValueChanged<int>? onJumpSeconds;
+  final ValueChanged<NoteEntity>? onDeleteNote;
 
   @override
   Widget build(BuildContext context) {
@@ -658,7 +748,12 @@ class _StudyNotesSection extends StatelessWidget {
           )
         else
           for (final note in notes) ...<Widget>[
-            _NoteCard(note: note, now: now),
+            _NoteCard(
+              note: note,
+              now: now,
+              onJumpSeconds: onJumpSeconds,
+              onDelete: onDeleteNote == null ? null : () => onDeleteNote!(note),
+            ),
             SizedBox(height: spacing.sm),
           ],
       ],
@@ -667,10 +762,17 @@ class _StudyNotesSection extends StatelessWidget {
 }
 
 class _NoteCard extends StatelessWidget {
-  const _NoteCard({required this.note, required this.now});
+  const _NoteCard({
+    required this.note,
+    required this.now,
+    this.onJumpSeconds,
+    this.onDelete,
+  });
 
   final NoteEntity note;
   final DateTime now;
+  final ValueChanged<int>? onJumpSeconds;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -678,7 +780,7 @@ class _NoteCard extends StatelessWidget {
     final spacing = AppSpacing.of(context);
     final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final hasStamp = note.atSeconds != null && note.atSeconds! > 0;
+    final hasStamp = note.atSeconds != null && note.atSeconds! >= 0;
 
     return Container(
       padding: EdgeInsets.all(spacing.md),
@@ -689,52 +791,77 @@ class _NoteCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Wrap(
-            spacing: spacing.sm,
-            runSpacing: spacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: <Widget>[
-              if (hasStamp)
-                DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: colors.primarySoft,
-                    shape: shapes.pillShape(),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: spacing.sm + 2,
-                      vertical: spacing.xs,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        ExcludeSemantics(
-                          child: Icon(
-                            Icons.schedule_rounded,
-                            size: 14,
-                            color: colors.primary,
+              Expanded(
+                child: Wrap(
+                  spacing: spacing.sm,
+                  runSpacing: spacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (hasStamp)
+                      Semantics(
+                        button: onJumpSeconds != null,
+                        label: 'Jump video to ${formatMediaSeconds(note.atSeconds!)}',
+                        child: Material(
+                          color: colors.accentSoft,
+                          shape: shapes.pillShape(),
+                          child: InkWell(
+                            onTap: onJumpSeconds == null
+                                ? null
+                                : () => onJumpSeconds!(note.atSeconds!),
+                            customBorder: shapes.pillShape(),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: spacing.sm + 2,
+                                vertical: spacing.xs,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  ExcludeSemantics(
+                                    child: Icon(
+                                      Icons.bookmark_rounded,
+                                      size: 14,
+                                      color: colors.accent,
+                                    ),
+                                  ),
+                                  SizedBox(width: spacing.xs),
+                                  Text(
+                                    formatMediaSeconds(note.atSeconds!),
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colors.accent,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: AppTypography.tabularFigures,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        SizedBox(width: spacing.xs),
-                        Text(
-                          formatMediaSeconds(note.atSeconds!),
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: AppTypography.tabularFigures,
-                          ),
-                        ),
-                      ],
+                      ),
+                    Text(
+                      _formatNoteTime(note.createdAt, now),
+                      style: textTheme.labelSmall,
                     ),
+                  ],
+                ),
+              ),
+              if (onDelete != null)
+                IconButton(
+                  tooltip: 'Delete note',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onDelete,
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: colors.inkSecondary,
                   ),
                 ),
-              Text(
-                _formatNoteTime(note.createdAt, now),
-                style: textTheme.labelSmall,
-              ),
             ],
           ),
-          SizedBox(height: spacing.sm),
+          SizedBox(height: spacing.xs),
           Text(
             note.body,
             style: textTheme.bodyMedium?.copyWith(height: 1.55),

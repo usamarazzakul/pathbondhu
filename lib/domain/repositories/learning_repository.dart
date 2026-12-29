@@ -44,5 +44,7 @@ abstract interface class LearningRepository {
     int? atSeconds,
   });
 
+  Future<Result<void>> deleteNote(String noteId);
+
   Future<Result<LessonPlayback>> loadLessonPlayback(String lessonId);
 }

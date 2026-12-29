@@ -239,6 +239,18 @@ final class LearningRepositoryImpl implements LearningRepository {
   }
 
   @override
+  Future<Result<void>> deleteNote(String noteId) async {
+    await _cache.deleteOne(SyncEnums.entityNote, noteId);
+    await _outbox.enqueue(
+      entityType: SyncEnums.entityNote,
+      entityId: noteId,
+      operation: SyncEnums.mutNoteDelete,
+      payloadJson: jsonEncode(<String, dynamic>{'id': noteId}),
+    );
+    return const Ok<void>(null);
+  }
+
+  @override
   Future<Result<LessonPlayback>> loadLessonPlayback(String lessonId) async {
     try {
       final res = await _dio.get<dynamic>('/lessons/$lessonId/playback');

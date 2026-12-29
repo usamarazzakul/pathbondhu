@@ -102,7 +102,11 @@ class _NotesHubScreenState extends ConsumerState<NotesHubScreen> {
       );
       return;
     }
-    unawaited(context.push('/lesson/${lesson.courseId}/${item.note.lessonId}'));
+    final at = item.note.atSeconds;
+    final query = (at != null && at >= 0) ? '?at=$at' : '';
+    unawaited(
+      context.push('/lesson/${lesson.courseId}/${item.note.lessonId}$query'),
+    );
   }
 
   void _clearSearch() {
