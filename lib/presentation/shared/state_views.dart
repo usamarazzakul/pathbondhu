@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_motion.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../core/errors/error_mapper.dart';
 
-/// Layout-matched muted skeleton shown during cold loads.
+/// Layout-matched pulsing skeleton shown during cold loads (reduced-motion safe).
 class StateSkeletonList extends StatelessWidget {
   const StateSkeletonList({super.key, this.itemCount = 3});
 
@@ -25,7 +26,6 @@ class StateSkeletonList extends StatelessWidget {
       itemBuilder: (_, _) => Semantics(
         label: 'Loading content',
         child: Container(
-          padding: EdgeInsets.all(spacing.lg),
           decoration: ShapeDecoration(
             color: colors.surface,
             shape: shapes.cardShape(side: BorderSide(color: colors.border)),
@@ -34,35 +34,66 @@ class StateSkeletonList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Container(
-                height: 16,
-                width: 180,
-                decoration: ShapeDecoration(
+                height: 44,
+                decoration: BoxDecoration(
                   color: colors.surfaceMuted,
-                  shape: shapes.pillShape(),
+                  borderRadius: BorderRadius.vertical(
+                    top: shapes.cardRadius.topLeft,
+                  ),
                 ),
               ),
-              SizedBox(height: spacing.sm),
-              Container(
-                height: 12,
-                width: double.infinity,
-                decoration: ShapeDecoration(
-                  color: colors.surfaceMuted,
-                  shape: shapes.pillShape(),
-                ),
-              ),
-              SizedBox(height: spacing.md),
-              Container(
-                height: 8,
-                width: 120,
-                decoration: ShapeDecoration(
-                  color: colors.surfaceMuted,
-                  shape: shapes.pillShape(),
+              Padding(
+                padding: EdgeInsets.all(spacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _SkeletonBar(width: 200, height: 16, colors: colors, shapes: shapes),
+                    SizedBox(height: spacing.sm),
+                    _SkeletonBar(width: double.infinity, height: 12, colors: colors, shapes: shapes),
+                    SizedBox(height: spacing.md),
+                    _SkeletonBar(width: 110, height: 8, colors: colors, shapes: shapes),
+                  ],
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SkeletonBar extends StatelessWidget {
+  const _SkeletonBar({
+    required this.width,
+    required this.height,
+    required this.colors,
+    required this.shapes,
+  });
+
+  final double width;
+  final double height;
+  final AppColors colors;
+  final AppShapes shapes;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final bar = Container(
+      width: width,
+      height: height,
+      decoration: ShapeDecoration(
+        color: colors.surfaceMuted,
+        shape: shapes.pillShape(),
+      ),
+    );
+    if (reduce) return bar;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.55, end: 1.0),
+      duration: AppMotion.of(context).emphasized,
+      curve: AppMotion.of(context).enterCurve,
+      builder: (_, value, child) => Opacity(opacity: value, child: child),
+      child: bar,
     );
   }
 }
@@ -88,6 +119,7 @@ class StateEmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     return Center(
@@ -98,10 +130,18 @@ class StateEmptyView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              ExcludeSemantics(
-                child: Icon(icon, size: 48, color: colors.inkSecondary),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: ShapeDecoration(
+                  color: colors.primarySoft,
+                  shape: shapes.pillShape(),
+                ),
+                child: ExcludeSemantics(
+                  child: Icon(icon, size: 32, color: colors.primary),
+                ),
               ),
-              SizedBox(height: spacing.md),
+              SizedBox(height: spacing.lg),
               Text(title, style: textTheme.titleLarge, textAlign: TextAlign.center),
               SizedBox(height: spacing.sm),
               Text(
@@ -137,6 +177,7 @@ class StateErrorView extends StatelessWidget {
     final failure = ErrorMapper.fromException(error);
     final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     return Center(
@@ -147,14 +188,22 @@ class StateErrorView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              ExcludeSemantics(
-                child: Icon(
-                  Icons.cloud_off_outlined,
-                  size: 48,
-                  color: colors.statusError,
+              Container(
+                width: 72,
+                height: 72,
+                decoration: ShapeDecoration(
+                  color: colors.statusErrorSoft,
+                  shape: shapes.pillShape(),
+                ),
+                child: ExcludeSemantics(
+                  child: Icon(
+                    Icons.cloud_off_outlined,
+                    size: 32,
+                    color: colors.statusError,
+                  ),
                 ),
               ),
-              SizedBox(height: spacing.md),
+              SizedBox(height: spacing.lg),
               Text(
                 'Could not load right now',
                 style: textTheme.titleLarge,
@@ -169,7 +218,7 @@ class StateErrorView extends StatelessWidget {
               SizedBox(height: spacing.lg),
               ElevatedButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Retry'),
               ),
             ],

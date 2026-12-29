@@ -9,6 +9,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     required this.fast,
     required this.normal,
     required this.emphasized,
+    required this.splash,
     required this.enterCurve,
     required this.exitCurve,
   });
@@ -16,6 +17,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
   final Duration fast;
   final Duration normal;
   final Duration emphasized;
+  final Duration splash;
   final Curve enterCurve;
   final Curve exitCurve;
 
@@ -23,6 +25,7 @@ class AppMotion extends ThemeExtension<AppMotion> {
     fast: ThemePrimitives.motionFast,
     normal: ThemePrimitives.motionNormal,
     emphasized: ThemePrimitives.motionEmphasized,
+    splash: ThemePrimitives.motionSplash,
     enterCurve: ThemePrimitives.easeEnter,
     exitCurve: ThemePrimitives.easeExit,
   );
@@ -42,12 +45,14 @@ class AppMotion extends ThemeExtension<AppMotion> {
     Duration? fast,
     Duration? normal,
     Duration? emphasized,
+    Duration? splash,
     Curve? enterCurve,
     Curve? exitCurve,
   }) => AppMotion(
     fast: fast ?? this.fast,
     normal: normal ?? this.normal,
     emphasized: emphasized ?? this.emphasized,
+    splash: splash ?? this.splash,
     enterCurve: enterCurve ?? this.enterCurve,
     exitCurve: exitCurve ?? this.exitCurve,
   );

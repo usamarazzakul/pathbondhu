@@ -13,9 +13,12 @@ class AppSpacing extends ThemeExtension<AppSpacing> {
     this.xl = 24,
     this.xxl = 32,
     this.touchTarget = 48,
+    this.dockHeight = 68,
+    this.dockBottomClearance = 96,
   });
 
   final double xs, sm, md, lg, xl, xxl, touchTarget;
+  final double dockHeight, dockBottomClearance;
 
   static const AppSpacing standard = AppSpacing();
 
@@ -29,45 +32,45 @@ class AppSpacing extends ThemeExtension<AppSpacing> {
   AppSpacing copyWith({
     double? xs, double? sm, double? md, double? lg,
     double? xl, double? xxl, double? touchTarget,
+    double? dockHeight, double? dockBottomClearance,
   }) => AppSpacing(
-    xs: xs ?? this.xs,
-    sm: sm ?? this.sm,
-    md: md ?? this.md,
-    lg: lg ?? this.lg,
-    xl: xl ?? this.xl,
-    xxl: xxl ?? this.xxl,
+    xs: xs ?? this.xs, sm: sm ?? this.sm, md: md ?? this.md,
+    lg: lg ?? this.lg, xl: xl ?? this.xl, xxl: xxl ?? this.xxl,
     touchTarget: touchTarget ?? this.touchTarget,
+    dockHeight: dockHeight ?? this.dockHeight,
+    dockBottomClearance: dockBottomClearance ?? this.dockBottomClearance,
   );
 
   @override
   AppSpacing lerp(ThemeExtension<AppSpacing>? other, double t) {
     if (other is! AppSpacing) return this;
+    double l(double a, double b) => lerpDouble(a, b, t) ?? a;
     return AppSpacing(
-      xs: lerpDouble(xs, other.xs, t) ?? xs,
-      sm: lerpDouble(sm, other.sm, t) ?? sm,
-      md: lerpDouble(md, other.md, t) ?? md,
-      lg: lerpDouble(lg, other.lg, t) ?? lg,
-      xl: lerpDouble(xl, other.xl, t) ?? xl,
-      xxl: lerpDouble(xxl, other.xxl, t) ?? xxl,
-      touchTarget: lerpDouble(touchTarget, other.touchTarget, t) ?? touchTarget,
+      xs: l(xs, other.xs), sm: l(sm, other.sm), md: l(md, other.md),
+      lg: l(lg, other.lg), xl: l(xl, other.xl), xxl: l(xxl, other.xxl),
+      touchTarget: l(touchTarget, other.touchTarget),
+      dockHeight: l(dockHeight, other.dockHeight),
+      dockBottomClearance: l(dockBottomClearance, other.dockBottomClearance),
     );
   }
 }
 
-/// Shape silhouette tokens consumed by cards, inputs, buttons, and chips.
+/// Shape silhouette tokens consumed by cards, hero surfaces, inputs, and chips.
 @immutable
 class AppShapes extends ThemeExtension<AppShapes> {
   const AppShapes({
+    required this.heroRadius,
     required this.cardRadius,
     required this.controlRadius,
     required this.pillRadius,
   });
 
-  final BorderRadius cardRadius, controlRadius, pillRadius;
+  final BorderRadius heroRadius, cardRadius, controlRadius, pillRadius;
 
   static final AppShapes standard = AppShapes(
-    cardRadius: BorderRadius.circular(16),
-    controlRadius: BorderRadius.circular(12),
+    heroRadius: BorderRadius.circular(24),
+    cardRadius: BorderRadius.circular(18),
+    controlRadius: BorderRadius.circular(14),
     pillRadius: BorderRadius.circular(999),
   );
 
@@ -77,6 +80,8 @@ class AppShapes extends ThemeExtension<AppShapes> {
     return ext!;
   }
 
+  RoundedRectangleBorder heroShape({BorderSide side = BorderSide.none}) =>
+      RoundedRectangleBorder(borderRadius: heroRadius, side: side);
   RoundedRectangleBorder cardShape({BorderSide side = BorderSide.none}) =>
       RoundedRectangleBorder(borderRadius: cardRadius, side: side);
   RoundedRectangleBorder controlShape({BorderSide side = BorderSide.none}) =>
@@ -86,8 +91,10 @@ class AppShapes extends ThemeExtension<AppShapes> {
 
   @override
   AppShapes copyWith({
-    BorderRadius? cardRadius, BorderRadius? controlRadius, BorderRadius? pillRadius,
+    BorderRadius? heroRadius, BorderRadius? cardRadius,
+    BorderRadius? controlRadius, BorderRadius? pillRadius,
   }) => AppShapes(
+    heroRadius: heroRadius ?? this.heroRadius,
     cardRadius: cardRadius ?? this.cardRadius,
     controlRadius: controlRadius ?? this.controlRadius,
     pillRadius: pillRadius ?? this.pillRadius,
@@ -96,11 +103,13 @@ class AppShapes extends ThemeExtension<AppShapes> {
   @override
   AppShapes lerp(ThemeExtension<AppShapes>? other, double t) {
     if (other is! AppShapes) return this;
+    BorderRadius r(BorderRadius a, BorderRadius b) =>
+        BorderRadius.lerp(a, b, t) ?? a;
     return AppShapes(
-      cardRadius: BorderRadius.lerp(cardRadius, other.cardRadius, t) ?? cardRadius,
-      controlRadius:
-          BorderRadius.lerp(controlRadius, other.controlRadius, t) ?? controlRadius,
-      pillRadius: BorderRadius.lerp(pillRadius, other.pillRadius, t) ?? pillRadius,
+      heroRadius: r(heroRadius, other.heroRadius),
+      cardRadius: r(cardRadius, other.cardRadius),
+      controlRadius: r(controlRadius, other.controlRadius),
+      pillRadius: r(pillRadius, other.pillRadius),
     );
   }
 }

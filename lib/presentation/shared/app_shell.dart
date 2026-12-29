@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_motion.dart';
+import '../../app/theme/app_tokens.dart';
+import '../state/app_providers.dart';
+import '../state/preferences_notifier.dart';
 import 'offline_banner.dart';
 import 'window_size.dart';
 
-/// Adaptive 4-tab shell: `NavigationBar` on compact, `NavigationRail` on wider widths.
-class AdaptiveAppShell extends StatelessWidget {
+/// Adaptive 4-tab shell with a floating pill dock (compact) and rail (wide).
+class AdaptiveAppShell extends ConsumerWidget {
   const AdaptiveAppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -16,7 +21,7 @@ class AdaptiveAppShell extends StatelessWidget {
     (
       icon: Icons.menu_book_outlined,
       selected: Icons.menu_book_rounded,
-      label: 'My Courses',
+      label: 'Courses',
     ),
     (
       icon: Icons.explore_outlined,
@@ -30,16 +35,21 @@ class AdaptiveAppShell extends StatelessWidget {
     ),
   ];
 
-  void _go(int index) => navigationShell.goBranch(
-    index,
-    initialLocation: index == navigationShell.currentIndex,
-  );
+  void _go(BuildContext context, WidgetRef ref, int index) {
+    fireHaptic(context, ref, (h) => h.select);
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final sizeClass = windowSizeClassFor(MediaQuery.sizeOf(context).width);
+    final pendingCount = ref.watch(pendingSyncCountProvider).value ?? 0;
     final colors = AppColors.of(context);
-    final body = Column(
+    final spacing = AppSpacing.of(context);
+    final content = Column(
       children: <Widget>[
         const SafeArea(bottom: false, child: OfflineBanner()),
         Expanded(child: navigationShell),
@@ -48,22 +58,23 @@ class AdaptiveAppShell extends StatelessWidget {
 
     if (sizeClass == WindowSizeClass.compact) {
       return Scaffold(
-        body: body,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.border)),
-          ),
-          child: NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: _go,
-            destinations: <NavigationDestination>[
-              for (final t in _tabs)
-                NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.selected),
-                  label: t.label,
-                ),
-            ],
+        extendBody: true,
+        body: content,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              spacing.lg,
+              0,
+              spacing.lg,
+              spacing.md,
+            ),
+            child: _FloatingNavDock(
+              tabs: _tabs,
+              currentIndex: navigationShell.currentIndex,
+              pendingCount: pendingCount,
+              onSelect: (i) => _go(context, ref, i),
+            ),
           ),
         ),
       );
@@ -76,23 +87,176 @@ class AdaptiveAppShell extends StatelessWidget {
             right: false,
             child: NavigationRail(
               backgroundColor: colors.surface,
+              indicatorColor: colors.primarySoft,
               selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _go,
+              onDestinationSelected: (i) => _go(context, ref, i),
               labelType: NavigationRailLabelType.all,
               destinations: <NavigationRailDestination>[
-                for (final t in _tabs)
+                for (var i = 0; i < _tabs.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(t.icon),
-                    selectedIcon: Icon(t.selected),
-                    label: Text(t.label),
+                    icon: _TabIcon(
+                      icon: _tabs[i].icon,
+                      showDot: i == 3 && pendingCount > 0,
+                      color: colors.inkSecondary,
+                    ),
+                    selectedIcon: _TabIcon(
+                      icon: _tabs[i].selected,
+                      showDot: i == 3 && pendingCount > 0,
+                      color: colors.primary,
+                    ),
+                    label: Text(_tabs[i].label),
                   ),
               ],
             ),
           ),
           VerticalDivider(width: 1, color: colors.border),
-          Expanded(child: body),
+          Expanded(child: content),
         ],
       ),
+    );
+  }
+}
+
+class _FloatingNavDock extends StatelessWidget {
+  const _FloatingNavDock({
+    required this.tabs,
+    required this.currentIndex,
+    required this.pendingCount,
+    required this.onSelect,
+  });
+
+  final List<({IconData icon, IconData selected, String label})> tabs;
+  final int currentIndex;
+  final int pendingCount;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final shapes = AppShapes.of(context);
+    final spacing = AppSpacing.of(context);
+    final motion = AppMotion.of(context);
+    final animDuration = AppMotion.resolve(context, motion.fast);
+
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: colors.dockSurface,
+        shape: shapes.pillShape(side: BorderSide(color: colors.border)),
+        shadows: <BoxShadow>[
+          BoxShadow(
+            color: colors.shadowTint,
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing.xs + 2),
+        child: Row(
+          children: <Widget>[
+            for (var i = 0; i < tabs.length; i++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == currentIndex,
+                  label: i == 3 && pendingCount > 0
+                      ? '${tabs[i].label}, $pendingCount pending sync'
+                      : tabs[i].label,
+                  child: InkWell(
+                    onTap: () => onSelect(i),
+                    customBorder: shapes.pillShape(),
+                    child: AnimatedContainer(
+                      duration: animDuration,
+                      curve: motion.enterCurve,
+                      constraints: BoxConstraints(minHeight: spacing.touchTarget + 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: spacing.xs,
+                        vertical: spacing.xs + 2,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: i == currentIndex
+                            ? colors.primarySoft
+                            : colors.dockSurface,
+                        shape: shapes.pillShape(),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          _TabIcon(
+                            icon: i == currentIndex
+                                ? tabs[i].selected
+                                : tabs[i].icon,
+                            showDot: i == 3 && pendingCount > 0,
+                            color: i == currentIndex
+                                ? colors.primary
+                                : colors.inkSecondary,
+                          ),
+                          SizedBox(height: spacing.xs / 2),
+                          ExcludeSemantics(
+                            child: Text(
+                              tabs[i].label,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: i == currentIndex
+                                        ? colors.primary
+                                        : colors.inkSecondary,
+                                    fontWeight: i == currentIndex
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TabIcon extends StatelessWidget {
+  const _TabIcon({
+    required this.icon,
+    required this.showDot,
+    required this.color,
+  });
+
+  final IconData icon;
+  final bool showDot;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final shapes = AppShapes.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        ExcludeSemantics(child: Icon(icon, size: 22, color: color)),
+        if (showDot)
+          Positioned(
+            top: -2,
+            right: -4,
+            child: ExcludeSemantics(
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: ShapeDecoration(
+                  color: colors.statusPending,
+                  shape: shapes.pillShape(
+                    side: BorderSide(color: colors.dockSurface, width: 1.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

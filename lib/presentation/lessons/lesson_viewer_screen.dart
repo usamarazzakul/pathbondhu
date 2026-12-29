@@ -2,19 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../app/theme/app_typography.dart';
+import '../../core/clock_provider.dart';
 import '../../core/errors/result.dart';
+import '../../domain/entities/course.dart';
 import '../../domain/entities/progress.dart';
 import '../courses/course_detail_screen.dart';
 import '../shared/state_views.dart';
+import '../shared/study_top_bar.dart';
 import '../shared/sync_status_chip.dart';
 import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
+import '../state/preferences_notifier.dart';
+import 'lesson_audio_card.dart';
 import 'lesson_video_player.dart';
 
-/// Lesson viewer with local-first Mark Complete + offline Notes queued to outbox.
+/// Lesson viewer with StudyTopBar, audio/video playback, article reader,
+/// optimistic completion toggle, lesson navigation, and timestamped notes.
 class LessonViewerScreen extends ConsumerStatefulWidget {
   const LessonViewerScreen({
     super.key,
@@ -31,8 +39,13 @@ class LessonViewerScreen extends ConsumerStatefulWidget {
 
 class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
   final _noteCtrl = TextEditingController();
+  final _positionSec = ValueNotifier<int>(0);
   bool _saving = false;
-  int _latestPositionSec = 0;
+  bool _savingNote = false;
+  bool _attachTimestamp = false;
+  bool? _optimisticCompleted;
+  bool _optimisticPending = false;
+  LessonProgress? _localProgress;
   List<NoteEntity> _notes = const <NoteEntity>[];
 
   @override
@@ -42,8 +55,23 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant LessonViewerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lessonId != widget.lessonId) {
+      _optimisticCompleted = null;
+      _optimisticPending = false;
+      _localProgress = null;
+      _attachTimestamp = false;
+      _positionSec.value = 0;
+      _noteCtrl.clear();
+      unawaited(_loadNotes());
+    }
+  }
+
+  @override
   void dispose() {
     _noteCtrl.dispose();
+    _positionSec.dispose();
     super.dispose();
   }
 
@@ -57,104 +85,168 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
     }
   }
 
-  Future<void> _markComplete(bool completed, int resumeSec) async {
+  Future<void> _markComplete(bool nextCompleted, int resumeSec) async {
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _saving = true);
-    final res = await ref.read(learningRepositoryProvider).saveLessonProgress(
-      lessonId: widget.lessonId,
-      positionSeconds: resumeSec,
-      completed: completed,
-    );
+    fireHaptic(context, ref, (h) => nextCompleted ? h.success : h.commit);
+    final prevOpt = _optimisticCompleted;
+    final prevPending = _optimisticPending;
+    setState(() {
+      _saving = true;
+      _optimisticCompleted = nextCompleted;
+      _optimisticPending = true;
+    });
+    final res = await ref
+        .read(learningRepositoryProvider)
+        .saveLessonProgress(
+          lessonId: widget.lessonId,
+          positionSeconds: resumeSec,
+          completed: nextCompleted,
+        );
     if (!mounted) return;
     setState(() => _saving = false);
-    if (res case Ok<LessonProgress>()) {
-      ref.invalidate(courseDetailProvider(widget.courseId));
-      ref.invalidate(myCoursesProvider);
-      messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            completed
-                ? 'Saved locally as complete — queued to sync.'
-                : 'Progress saved locally.',
+    switch (res) {
+      case Ok<LessonProgress>(:final value):
+        setState(() {
+          _optimisticCompleted = null;
+          _optimisticPending = false;
+          _localProgress = value;
+        });
+        ref.invalidate(courseDetailProvider(widget.courseId));
+        ref.invalidate(myCoursesProvider);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              nextCompleted
+                  ? 'Saved locally as complete — queued to sync.'
+                  : 'Marked incomplete — saved locally.',
+            ),
           ),
-        ),
-      );
+        );
+      case Err<LessonProgress>(:final failure):
+        setState(() {
+          _optimisticCompleted = prevOpt;
+          _optimisticPending = prevPending;
+        });
+        messenger.clearSnackBars();
+        messenger.showSnackBar(SnackBar(content: Text(failure.message)));
     }
   }
 
   Future<void> _addNote() async {
     final text = _noteCtrl.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _savingNote) return;
+    final messenger = ScaffoldMessenger.of(context);
+    fireHaptic(context, ref, (h) => h.commit);
+    final sec = _attachTimestamp && _positionSec.value > 0
+        ? _positionSec.value
+        : null;
+    setState(() => _savingNote = true);
     final res = await ref
         .read(learningRepositoryProvider)
-        .saveNote(lessonId: widget.lessonId, body: text);
+        .saveNote(lessonId: widget.lessonId, body: text, atSeconds: sec);
     if (!mounted) return;
-    if (res case Ok<NoteEntity>()) {
-      _noteCtrl.clear();
-      await _loadNotes();
+    setState(() => _savingNote = false);
+    switch (res) {
+      case Ok<NoteEntity>():
+        _noteCtrl.clear();
+        setState(() => _attachTimestamp = false);
+        await _loadNotes();
+      case Err<NoteEntity>(:final failure):
+        messenger.clearSnackBars();
+        messenger.showSnackBar(SnackBar(content: Text(failure.message)));
     }
+  }
+
+  void _navigateToLesson(LessonEntity target) {
+    fireHaptic(context, ref, (h) => h.select);
+    context.pushReplacement('/lesson/${widget.courseId}/${target.id}');
   }
 
   @override
   Widget build(BuildContext context) {
     final bundleAsync = ref.watch(courseDetailProvider(widget.courseId));
-    final colors = AppColors.of(context);
     final spacing = AppSpacing.of(context);
-    final shapes = AppShapes.of(context);
-    final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lesson')),
-      body: bundleAsync.when(
-        loading: () => const StateSkeletonList(itemCount: 2),
-        error: (err, _) => StateErrorView(
+    return bundleAsync.when(
+      loading: () => const Scaffold(
+        appBar: StudyTopBar(title: 'Lesson'),
+        body: StateSkeletonList(itemCount: 2),
+      ),
+      error: (err, _) => Scaffold(
+        appBar: const StudyTopBar(title: 'Lesson'),
+        body: StateErrorView(
           error: err,
           onRetry: () => ref.invalidate(courseDetailProvider(widget.courseId)),
         ),
-        data: (bundle) {
-          final lesson = bundle.lessons.where((l) => l.id == widget.lessonId).firstOrNull;
-          if (lesson == null) {
-            return const StateEmptyView(
+      ),
+      data: (bundle) {
+        final idx = bundle.lessons.indexWhere((l) => l.id == widget.lessonId);
+        if (idx < 0) {
+          return const Scaffold(
+            appBar: StudyTopBar(title: 'Lesson'),
+            body: StateEmptyView(
               icon: Icons.article_outlined,
               title: 'Lesson not found locally',
               message: 'Reconnect briefly to download this lesson.',
-            );
-          }
-          final lessonRepo = ref.read(learningRepositoryProvider);
-          final progress = bundle.progress[lesson.id];
-          final completed = progress?.isCompleted ?? false;
-          final badge = (progress?.isPendingSync ?? false)
-              ? SyncBadgeState.pending
-              : SyncBadgeState.synced;
+            ),
+          );
+        }
+        final lesson = bundle.lessons[idx];
+        final totalLessons = bundle.lessons.length;
+        final prevLesson = idx > 0 ? bundle.lessons[idx - 1] : null;
+        final nextLesson =
+            idx < totalLessons - 1 ? bundle.lessons[idx + 1] : null;
+        final repoProgress = bundle.progress[lesson.id];
+        final progress =
+            (_localProgress != null &&
+                _localProgress!.lessonId == lesson.id &&
+                (repoProgress == null ||
+                    _localProgress!.clientUpdatedAt.isAfter(
+                      repoProgress.clientUpdatedAt,
+                    )))
+            ? _localProgress
+            : repoProgress;
+        final completed =
+            _optimisticCompleted ?? (progress?.isCompleted ?? false);
+        final isPending =
+            _optimisticPending || (progress?.isPendingSync ?? false);
+        final badge = isPending ? SyncBadgeState.pending : SyncBadgeState.synced;
+        final hasMedia =
+            lesson.type == 'video' ||
+            lesson.type == 'audio' ||
+            lesson.mediaId != null;
+        final lessonRepo = ref.read(learningRepositoryProvider);
+        final now = ref.read(clockProvider).now();
+        final typeLabel = _lessonTypeLabel(lesson.type);
 
-          return Center(
+        return Scaffold(
+          appBar: StudyTopBar(
+            title: lesson.title,
+            subtitle: 'Lesson ${idx + 1} of $totalLessons · $typeLabel',
+            actions: <Widget>[SyncStatusChip(state: badge)],
+          ),
+          body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
                 padding: EdgeInsets.all(spacing.lg),
                 children: <Widget>[
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: spacing.sm,
-                    runSpacing: spacing.sm,
-                    children: <Widget>[
-                      Text(lesson.type.toUpperCase(), style: textTheme.labelSmall),
-                      SyncStatusChip(state: badge),
-                    ],
-                  ),
-                  SizedBox(height: spacing.sm),
-                  Text(lesson.title, style: textTheme.headlineMedium),
-                  SizedBox(height: spacing.lg),
-                  if (lesson.type == 'video' ||
-                      lesson.type == 'audio' ||
-                      lesson.mediaId != null) ...<Widget>[
+                  if (hasMedia) ...<Widget>[
                     LessonVideoPlayer(
+                      key: ValueKey<String>(lesson.id),
                       lessonId: lesson.id,
+                      title: lesson.title,
+                      category: bundle.course.category,
+                      isAudio: lesson.type == 'audio',
                       initialResumeSeconds: progress?.positionSeconds ?? 0,
+                      onPositionChanged: (sec) {
+                        if (_positionSec.value != sec) {
+                          _positionSec.value = sec;
+                        }
+                      },
                       onSavePosition: (sec) {
-                        _latestPositionSec = sec;
+                        _positionSec.value = sec;
                         unawaited(
                           lessonRepo.saveLessonProgress(
                             lessonId: lesson.id,
@@ -164,80 +256,477 @@ class _LessonViewerScreenState extends ConsumerState<LessonViewerScreen> {
                         );
                       },
                     ),
-                    SizedBox(height: spacing.md),
+                    SizedBox(height: spacing.lg),
                   ],
                   if (lesson.content != null &&
                       lesson.content!.trim().isNotEmpty) ...<Widget>[
-                    Container(
-                      padding: EdgeInsets.all(spacing.lg),
-                      decoration: ShapeDecoration(
-                        color: colors.surface,
-                        shape: shapes.cardShape(
-                          side: BorderSide(color: colors.border),
-                        ),
-                      ),
-                      child: Text(lesson.content!, style: textTheme.bodyLarge),
-                    ),
+                    _ArticleReaderCard(content: lesson.content!),
                     SizedBox(height: spacing.lg),
                   ],
-                  ElevatedButton.icon(
-                    onPressed: _saving
-                        ? null
-                        : () => _markComplete(
-                            !completed,
-                            _latestPositionSec > 0
-                                ? _latestPositionSec
-                                : (progress?.positionSeconds ?? 0),
-                          ),
-                    icon: Icon(
-                      completed ? Icons.check_circle_rounded : Icons.check_rounded,
-                    ),
-                    label: Text(
-                      completed ? 'Completed (tap to undo)' : 'Mark complete',
-                    ),
-                  ),
-                  SizedBox(height: spacing.xl),
-                  Text('Study notes (saved offline)', style: textTheme.titleLarge),
-                  SizedBox(height: spacing.sm),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextField(
-                          controller: _noteCtrl,
-                          decoration: const InputDecoration(hintText: 'Write a quick note…'),
-                        ),
-                      ),
-                      SizedBox(width: spacing.sm),
-                      IconButton.filled(
-                        tooltip: 'Save note',
-                        onPressed: _addNote,
-                        icon: const Icon(Icons.send_rounded),
-                      ),
-                    ],
+                  _CompleteLessonButton(
+                    completed: completed,
+                    saving: _saving,
+                    onPressed: () {
+                      final resumeSec = _positionSec.value > 0
+                          ? _positionSec.value
+                          : (progress?.positionSeconds ?? 0);
+                      unawaited(_markComplete(!completed, resumeSec));
+                    },
                   ),
                   SizedBox(height: spacing.md),
-                  for (final n in _notes) ...<Widget>[
-                    Container(
-                      padding: EdgeInsets.all(spacing.md),
-                      decoration: ShapeDecoration(
-                        color: colors.surface,
-                        shape: shapes.controlShape(side: BorderSide(color: colors.border)),
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(child: Text(n.body, style: textTheme.bodyMedium)),
-                          if (n.isPendingSync)
-                            const SyncStatusChip(state: SyncBadgeState.pending),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: spacing.sm),
-                  ],
+                  _LessonNavBar(
+                    prevLesson: prevLesson,
+                    nextLesson: nextLesson,
+                    onNavigate: _navigateToLesson,
+                  ),
+                  SizedBox(height: spacing.xl),
+                  _StudyNotesSection(
+                    noteCtrl: _noteCtrl,
+                    positionSec: _positionSec,
+                    attachTimestamp: _attachTimestamp,
+                    savingNote: _savingNote,
+                    notes: _notes,
+                    now: now,
+                    onToggleAttach: (v) =>
+                        setState(() => _attachTimestamp = v),
+                    onSaveNote: () => unawaited(_addNote()),
+                  ),
+                  SizedBox(height: spacing.xl),
                 ],
               ),
             ),
-          );
-        },
+          ),
+        );
+      },
+    );
+  }
+}
+
+String _lessonTypeLabel(String raw) => switch (raw.toLowerCase()) {
+  'audio' => 'Audio',
+  'video' => 'Video',
+  'article' || 'text' => 'Article',
+  _ => raw.isEmpty ? 'Lesson' : '${raw[0].toUpperCase()}${raw.substring(1)}',
+};
+
+String _formatNoteTime(DateTime createdAt, DateTime now) {
+  final diff = now.difference(createdAt);
+  if (diff.inSeconds < 60) return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ago';
+  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  const months = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return '${createdAt.day} ${months[createdAt.month - 1]}';
+}
+
+class _ArticleReaderCard extends StatelessWidget {
+  const _ArticleReaderCard({required this.content});
+
+  final String content;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: EdgeInsets.all(spacing.xl),
+      decoration: ShapeDecoration(
+        color: colors.surface,
+        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.menu_book_outlined,
+                  size: 18,
+                  color: colors.primary,
+                ),
+              ),
+              SizedBox(width: spacing.sm),
+              Text(
+                'Lesson reading',
+                style: textTheme.labelLarge?.copyWith(color: colors.primary),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          SelectableText(
+            content,
+            style: textTheme.bodyLarge?.copyWith(
+              height: 1.65,
+              color: colors.inkPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompleteLessonButton extends StatelessWidget {
+  const _CompleteLessonButton({
+    required this.completed,
+    required this.saving,
+    required this.onPressed,
+  });
+
+  final bool completed;
+  final bool saving;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+
+    return Semantics(
+      button: true,
+      label: completed
+          ? 'Lesson completed. Double tap to mark incomplete.'
+          : 'Mark lesson complete',
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: saving ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor:
+                completed ? colors.statusSyncedSoft : colors.primary,
+            foregroundColor: completed ? colors.statusSynced : colors.onPrimary,
+            side: completed
+                ? BorderSide(color: colors.statusSynced)
+                : BorderSide.none,
+            minimumSize: Size(spacing.touchTarget, 52),
+            shape: shapes.controlShape(),
+          ),
+          icon: ExcludeSemantics(
+            child: Icon(
+              completed
+                  ? Icons.check_circle_rounded
+                  : Icons.check_circle_outline_rounded,
+            ),
+          ),
+          label: Text(
+            completed ? 'Completed · tap to undo' : 'Mark complete',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LessonNavBar extends StatelessWidget {
+  const _LessonNavBar({
+    required this.prevLesson,
+    required this.nextLesson,
+    required this.onNavigate,
+  });
+
+  final LessonEntity? prevLesson;
+  final LessonEntity? nextLesson;
+  final ValueChanged<LessonEntity> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final prevLocked = prevLesson?.isLocked ?? false;
+    final nextLocked = nextLesson?.isLocked ?? false;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          spacing: spacing.sm,
+          runSpacing: spacing.sm,
+          alignment: WrapAlignment.spaceBetween,
+          children: <Widget>[
+            OutlinedButton.icon(
+              onPressed: (prevLesson != null && !prevLocked)
+                  ? () => onNavigate(prevLesson!)
+                  : null,
+              icon: const ExcludeSemantics(
+                child: Icon(Icons.arrow_back_rounded, size: 18),
+              ),
+              label: const Text('Previous'),
+            ),
+            OutlinedButton.icon(
+              onPressed: (nextLesson != null && !nextLocked)
+                  ? () => onNavigate(nextLesson!)
+                  : null,
+              iconAlignment: IconAlignment.end,
+              icon: ExcludeSemantics(
+                child: Icon(
+                  nextLocked
+                      ? Icons.lock_outline_rounded
+                      : Icons.arrow_forward_rounded,
+                  size: 18,
+                ),
+              ),
+              label: Text(nextLocked ? 'Next (locked)' : 'Next lesson'),
+            ),
+          ],
+        ),
+        if (nextLocked || prevLocked) ...<Widget>[
+          SizedBox(height: spacing.sm),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.md,
+              vertical: spacing.sm,
+            ),
+            decoration: ShapeDecoration(
+              color: colors.statusPendingSoft,
+              shape: shapes.controlShape(
+                side: BorderSide(color: colors.statusPending),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.lock_outline_rounded,
+                    size: 16,
+                    color: colors.statusPending,
+                  ),
+                ),
+                SizedBox(width: spacing.sm),
+                Expanded(
+                  child: Text(
+                    'Enroll to unlock the remaining lessons in this course.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.statusPending,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StudyNotesSection extends StatelessWidget {
+  const _StudyNotesSection({
+    required this.noteCtrl,
+    required this.positionSec,
+    required this.attachTimestamp,
+    required this.savingNote,
+    required this.notes,
+    required this.now,
+    required this.onToggleAttach,
+    required this.onSaveNote,
+  });
+
+  final TextEditingController noteCtrl;
+  final ValueNotifier<int> positionSec;
+  final bool attachTimestamp;
+  final bool savingNote;
+  final List<NoteEntity> notes;
+  final DateTime now;
+  final ValueChanged<bool> onToggleAttach;
+  final VoidCallback onSaveNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: spacing.sm,
+          runSpacing: spacing.xs,
+          children: <Widget>[
+            Text(
+              'Study notes (${notes.length})',
+              style: textTheme.titleLarge,
+            ),
+            Text(
+              'Saved offline',
+              style: textTheme.labelMedium?.copyWith(
+                color: colors.inkSecondary,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: spacing.md),
+        Container(
+          padding: EdgeInsets.all(spacing.md),
+          decoration: ShapeDecoration(
+            color: colors.surface,
+            shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              TextField(
+                controller: noteCtrl,
+                minLines: 2,
+                maxLines: 5,
+                textInputAction: TextInputAction.newline,
+                decoration: const InputDecoration(
+                  hintText: 'Write a study note or key takeaway…',
+                ),
+              ),
+              SizedBox(height: spacing.sm),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: spacing.sm,
+                runSpacing: spacing.sm,
+                children: <Widget>[
+                  ValueListenableBuilder<int>(
+                    valueListenable: positionSec,
+                    builder: (_, sec, _) {
+                      if (sec <= 0) return const SizedBox.shrink();
+                      final stamp = formatMediaSeconds(sec);
+                      return FilterChip(
+                        selected: attachTimestamp,
+                        onSelected: onToggleAttach,
+                        avatar: const ExcludeSemantics(
+                          child: Icon(Icons.schedule_rounded, size: 16),
+                        ),
+                        label: Text(
+                          'Attach $stamp',
+                          style: textTheme.labelMedium?.copyWith(
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: savingNote ? null : onSaveNote,
+                    icon: const ExcludeSemantics(
+                      child: Icon(Icons.bookmark_add_outlined, size: 18),
+                    ),
+                    label: Text(savingNote ? 'Saving…' : 'Save note'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: spacing.md),
+        if (notes.isEmpty)
+          Container(
+            padding: EdgeInsets.all(spacing.lg),
+            decoration: ShapeDecoration(
+              color: colors.surfaceMuted,
+              shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+            ),
+            child: Text(
+              'No notes yet. Jot down an idea or attach a timestamp while studying.',
+              style: textTheme.bodyMedium?.copyWith(color: colors.inkSecondary),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          for (final note in notes) ...<Widget>[
+            _NoteCard(note: note, now: now),
+            SizedBox(height: spacing.sm),
+          ],
+      ],
+    );
+  }
+}
+
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({required this.note, required this.now});
+
+  final NoteEntity note;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final hasStamp = note.atSeconds != null && note.atSeconds! > 0;
+
+    return Container(
+      padding: EdgeInsets.all(spacing.md),
+      decoration: ShapeDecoration(
+        color: colors.surface,
+        shape: shapes.controlShape(side: BorderSide(color: colors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: spacing.sm,
+            runSpacing: spacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              if (hasStamp)
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: colors.primarySoft,
+                    shape: shapes.pillShape(),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: spacing.sm + 2,
+                      vertical: spacing.xs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.schedule_rounded,
+                            size: 14,
+                            color: colors.primary,
+                          ),
+                        ),
+                        SizedBox(width: spacing.xs),
+                        Text(
+                          formatMediaSeconds(note.atSeconds!),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: AppTypography.tabularFigures,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Text(
+                _formatNoteTime(note.createdAt, now),
+                style: textTheme.labelSmall,
+              ),
+              if (note.isPendingSync)
+                const SyncStatusChip(state: SyncBadgeState.pending),
+            ],
+          ),
+          SizedBox(height: spacing.sm),
+          Text(
+            note.body,
+            style: textTheme.bodyMedium?.copyWith(height: 1.55),
+          ),
+        ],
       ),
     );
   }

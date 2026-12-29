@@ -4,6 +4,7 @@ import 'app_colors.dart';
 import 'app_motion.dart';
 import 'app_tokens.dart';
 import 'app_typography.dart';
+import 'haptic_theme.dart';
 
 /// Assembles hand-authored light and dark `ThemeData` for PathBondhu.
 /// Never uses `ColorScheme.fromSeed` so every role stays explicit and tested.
@@ -24,7 +25,7 @@ abstract final class AppTheme {
       onPrimaryContainer: colors.inkPrimary,
       secondary: colors.accent,
       onSecondary: colors.onPrimary,
-      secondaryContainer: colors.statusPendingSoft,
+      secondaryContainer: colors.accentSoft,
       onSecondaryContainer: colors.inkPrimary,
       error: colors.statusError,
       onError: colors.onPrimary,
@@ -50,6 +51,7 @@ abstract final class AppTheme {
         foregroundColor: colors.inkPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
+        centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
@@ -58,11 +60,21 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: shapes.cardShape(side: BorderSide(color: colors.border)),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surface,
+        selectedColor: colors.primarySoft,
+        side: BorderSide(color: colors.border),
+        shape: shapes.pillShape(),
+        labelStyle: textTheme.labelMedium,
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(color: colors.primary),
+        padding: EdgeInsets.symmetric(horizontal: spacing.md, vertical: spacing.xs),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
           minimumSize: Size(spacing.touchTarget, spacing.touchTarget),
+          padding: EdgeInsets.symmetric(horizontal: spacing.lg, vertical: spacing.md),
           shape: shapes.controlShape(),
           elevation: 0,
           textStyle: textTheme.labelLarge,
@@ -72,7 +84,16 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: colors.primary,
           minimumSize: Size(spacing.touchTarget, spacing.touchTarget),
-          side: BorderSide(color: colors.primary),
+          padding: EdgeInsets.symmetric(horizontal: spacing.lg, vertical: spacing.md),
+          side: BorderSide(color: colors.border),
+          shape: shapes.controlShape(),
+          textStyle: textTheme.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: colors.primary,
+          minimumSize: Size(spacing.touchTarget, spacing.touchTarget),
           shape: shapes.controlShape(),
           textStyle: textTheme.labelLarge,
         ),
@@ -80,6 +101,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surface,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: spacing.lg,
+          vertical: spacing.md + 2,
+        ),
         border: OutlineInputBorder(
           borderRadius: shapes.controlRadius,
           borderSide: BorderSide(color: colors.border),
@@ -97,30 +122,32 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: colors.statusError),
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.heroSurface,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: colors.onHero),
+        shape: shapes.controlShape(),
+      ),
+      dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,
-        indicatorColor: colors.primarySoft,
-        elevation: 0,
-        height: 68,
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-          final selected = states.contains(WidgetState.selected);
-          return textTheme.labelSmall?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? colors.primary : colors.inkSecondary,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? colors.primary : colors.inkSecondary,
-          );
-        }),
+        surfaceTintColor: Colors.transparent,
+        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: colors.primary,
+        inactiveTrackColor: colors.surfaceMuted,
+        thumbColor: colors.primary,
+        overlayColor: colors.primarySoft,
+        trackHeight: 4,
       ),
       extensions: <ThemeExtension<dynamic>>[
         colors,
         spacing,
         shapes,
         AppMotion.standard,
+        HapticTheme.standard,
       ],
     );
   }

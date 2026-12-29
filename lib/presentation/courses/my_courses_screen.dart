@@ -1,112 +1,390 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_tokens.dart';
+import '../../app/theme/app_typography.dart';
+import '../../core/errors/result.dart';
+import '../../domain/entities/course.dart';
 import '../shared/course_card.dart';
+import '../shared/progress_ring.dart';
 import '../shared/state_views.dart';
+import '../shared/study_top_bar.dart';
+import '../state/app_providers.dart';
 import '../state/courses_notifier.dart';
+import '../state/preferences_notifier.dart';
 
-/// Purchased-first courses tab with local filters (`In Progress`, `Completed`, `Saved Offline`).
-class MyCoursesScreen extends ConsumerWidget {
+/// Purchased-first courses tab with overall progress summary and count pills.
+class MyCoursesScreen extends ConsumerStatefulWidget {
   const MyCoursesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyCoursesScreen> createState() => _MyCoursesScreenState();
+}
+
+class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
+  bool _showAll = false;
+
+  void _selectFilter(MyCourseFilter filter) {
+    fireHaptic(context, ref, (h) => h.select);
+    setState(() => _showAll = false);
+    ref.read(myCourseFilterProvider.notifier).setFilter(filter);
+  }
+
+  void _selectAll() {
+    fireHaptic(context, ref, (h) => h.select);
+    setState(() => _showAll = true);
+  }
+
+  Future<void> _toggleBookmark(String courseId) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    fireHaptic(context, ref, (h) => h.commit);
+    final res = await ref
+        .read(learningRepositoryProvider)
+        .toggleBookmark(courseId);
+    if (!mounted) return;
+    switch (res) {
+      case Ok<bool>():
+        ref.invalidate(myCoursesProvider);
+        ref.invalidate(catalogProvider);
+      case Err<bool>(:final failure):
+        messenger?.showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final filter = ref.watch(myCourseFilterProvider);
     final coursesAsync = ref.watch(myCoursesProvider);
     final spacing = AppSpacing.of(context);
+
+    return Column(
+      children: <Widget>[
+        StudyTopBar(
+          title: 'My courses',
+          subtitle: 'Saved locally for offline study',
+          showBack: false,
+          actions: <Widget>[
+            StudyCircleIconButton(
+              icon: Icons.bookmark_outline_rounded,
+              tooltip: 'Bookmarks',
+              onPressed: () {
+                fireHaptic(context, ref, (h) => h.select);
+                unawaited(context.push('/bookmarks'));
+              },
+            ),
+          ],
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.read(myCoursesProvider.notifier).refresh(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.lg,
+                    spacing.lg,
+                    spacing.lg,
+                    spacing.dockBottomClearance,
+                  ),
+                  children: <Widget>[
+                    coursesAsync.when(
+                      loading: () => const StateSkeletonList(itemCount: 3),
+                      error: (err, _) => StateErrorView(
+                        error: err,
+                        onRetry: () => ref.invalidate(myCoursesProvider),
+                      ),
+                      data: (items) {
+                        if (items.isEmpty) {
+                          return StateEmptyView(
+                            icon: Icons.menu_book_outlined,
+                            title: 'No enrolled courses yet',
+                            message:
+                                'Explore courses and enroll to save them here for offline study.',
+                            actionLabel: 'Browse courses',
+                            onAction: () => context.go('/explore'),
+                          );
+                        }
+
+                        final inProgressCount =
+                            items.where((i) => !i.isCompleted).length;
+                        final completedCount =
+                            items.where((i) => i.isCompleted).length;
+                        final savedOfflineCount = items
+                            .where((i) => i.totalLessons > 0 || i.hasPendingSync)
+                            .length;
+                        final filtered = _showAll
+                            ? items
+                            : items
+                                  .where((item) => switch (filter) {
+                                    MyCourseFilter.inProgress =>
+                                      !item.isCompleted,
+                                    MyCourseFilter.completed =>
+                                      item.isCompleted,
+                                    MyCourseFilter.savedOffline =>
+                                      item.totalLessons > 0 ||
+                                          item.hasPendingSync,
+                                  })
+                                  .toList(growable: false);
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _OverallProgressCard(
+                              items: items,
+                              completedCourses: completedCount,
+                            ),
+                            SizedBox(height: spacing.lg),
+                            _FilterPillRow(
+                              selectedFilter: _showAll ? null : filter,
+                              inProgressCount: inProgressCount,
+                              completedCount: completedCount,
+                              savedOfflineCount: savedOfflineCount,
+                              allCount: items.length,
+                              onSelectFilter: _selectFilter,
+                              onSelectAll: _selectAll,
+                            ),
+                            SizedBox(height: spacing.lg),
+                            if (filtered.isEmpty)
+                              StateEmptyView(
+                                icon: Icons.filter_alt_off_outlined,
+                                title: 'Nothing matches this filter',
+                                message:
+                                    'Try showing all enrolled courses to see everything saved locally.',
+                                actionLabel: 'Show all enrolled',
+                                onAction: _selectAll,
+                              )
+                            else
+                              for (final item in filtered) ...<Widget>[
+                                CourseSummaryCard(
+                                  course: item.course,
+                                  progressPercent: item.percent,
+                                  hasPendingSync: item.hasPendingSync,
+                                  onTap: () => unawaited(
+                                    context.push('/course/${item.course.id}'),
+                                  ),
+                                  onToggleBookmark: () =>
+                                      unawaited(_toggleBookmark(item.course.id)),
+                                ),
+                                SizedBox(height: spacing.md),
+                              ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OverallProgressCard extends StatelessWidget {
+  const _OverallProgressCard({
+    required this.items,
+    required this.completedCourses,
+  });
+
+  final List<EnrolledCourseItem> items;
+  final int completedCourses;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return RefreshIndicator(
-      onRefresh: () => ref.read(myCoursesProvider.notifier).refresh(),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: EdgeInsets.all(spacing.lg),
-            children: <Widget>[
-              Text('My Courses', style: textTheme.headlineMedium),
-              SizedBox(height: spacing.md),
-              Wrap(
-                spacing: spacing.sm,
-                runSpacing: spacing.sm,
-                children: <Widget>[
-                  ChoiceChip(
-                    label: const Text('In progress'),
-                    selected: filter == MyCourseFilter.inProgress,
-                    onSelected: (_) => ref
-                        .read(myCourseFilterProvider.notifier)
-                        .setFilter(MyCourseFilter.inProgress),
+    final totalCompleted =
+        items.fold<int>(0, (sum, i) => sum + i.completedLessons);
+    final totalLessons = items.fold<int>(
+      0,
+      (sum, i) => sum + (i.totalLessons > 0 ? i.totalLessons : i.course.lessonCount),
+    );
+    final overallPercent = totalLessons > 0
+        ? ((totalCompleted / totalLessons) * 100).round().clamp(0, 100)
+        : 0;
+
+    return Container(
+      padding: EdgeInsets.all(spacing.lg),
+      decoration: ShapeDecoration(
+        color: colors.surface,
+        shape: shapes.cardShape(side: BorderSide(color: colors.border)),
+      ),
+      child: Row(
+        children: <Widget>[
+          ProgressRing(percent: overallPercent, size: 68, strokeWidth: 6),
+          SizedBox(width: spacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Overall progress', style: textTheme.titleMedium),
+                SizedBox(height: spacing.xs),
+                Text(
+                  '$totalCompleted of $totalLessons lessons completed',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.inkSecondary,
+                    fontFeatures: AppTypography.tabularFigures,
                   ),
-                  ChoiceChip(
-                    label: const Text('Completed'),
-                    selected: filter == MyCourseFilter.completed,
-                    onSelected: (_) => ref
-                        .read(myCourseFilterProvider.notifier)
-                        .setFilter(MyCourseFilter.completed),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Saved offline'),
-                    selected: filter == MyCourseFilter.savedOffline,
-                    onSelected: (_) => ref
-                        .read(myCourseFilterProvider.notifier)
-                        .setFilter(MyCourseFilter.savedOffline),
-                  ),
-                ],
-              ),
-              SizedBox(height: spacing.lg),
-              coursesAsync.when(
-                loading: () => const StateSkeletonList(),
-                error: (err, _) => StateErrorView(
-                  error: err,
-                  onRetry: () => ref.invalidate(myCoursesProvider),
                 ),
-                data: (items) {
-                  if (items.isEmpty) {
-                    return StateEmptyView(
-                      icon: Icons.menu_book_outlined,
-                      title: 'No enrolled courses yet',
-                      message: 'Explore courses and enroll to save them here.',
-                      actionLabel: 'Browse courses',
-                      onAction: () => context.go('/explore'),
-                    );
-                  }
-                  final filtered = items.where((item) => switch (filter) {
-                    MyCourseFilter.inProgress => !item.isCompleted,
-                    MyCourseFilter.completed => item.isCompleted,
-                    MyCourseFilter.savedOffline =>
-                      item.totalLessons > 0 || item.hasPendingSync,
-                  }).toList(growable: false);
+                SizedBox(height: spacing.xs),
+                Text(
+                  '$completedCourses of ${items.length} courses finished',
+                  style: textTheme.bodySmall?.copyWith(
+                    fontFeatures: AppTypography.tabularFigures,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-                  if (filtered.isEmpty) {
-                    return StateEmptyView(
-                      icon: Icons.filter_alt_off_outlined,
-                      title: 'Nothing matches this filter',
-                      message: 'Try clearing the filter to see all enrolled courses.',
-                      actionLabel: 'Show in progress',
-                      onAction: () => ref
-                          .read(myCourseFilterProvider.notifier)
-                          .setFilter(MyCourseFilter.inProgress),
-                    );
-                  }
+class _FilterPillRow extends StatelessWidget {
+  const _FilterPillRow({
+    required this.selectedFilter,
+    required this.inProgressCount,
+    required this.completedCount,
+    required this.savedOfflineCount,
+    required this.allCount,
+    required this.onSelectFilter,
+    required this.onSelectAll,
+  });
 
-                  return Column(
-                    children: <Widget>[
-                      for (final item in filtered) ...<Widget>[
-                        CourseSummaryCard(
-                          course: item.course,
-                          progressPercent: item.percent,
-                          hasPendingSync: item.hasPendingSync,
-                          onTap: () => context.push('/course/${item.course.id}'),
-                        ),
-                        SizedBox(height: spacing.md),
-                      ],
-                    ],
-                  );
-                },
+  final MyCourseFilter? selectedFilter;
+  final int inProgressCount;
+  final int completedCount;
+  final int savedOfflineCount;
+  final int allCount;
+  final ValueChanged<MyCourseFilter> onSelectFilter;
+  final VoidCallback onSelectAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = AppSpacing.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          _CountFilterPill(
+            label: 'In progress',
+            count: inProgressCount,
+            selected: selectedFilter == MyCourseFilter.inProgress,
+            onTap: () => onSelectFilter(MyCourseFilter.inProgress),
+          ),
+          SizedBox(width: spacing.sm),
+          _CountFilterPill(
+            label: 'Completed',
+            count: completedCount,
+            selected: selectedFilter == MyCourseFilter.completed,
+            onTap: () => onSelectFilter(MyCourseFilter.completed),
+          ),
+          SizedBox(width: spacing.sm),
+          _CountFilterPill(
+            label: 'Saved offline',
+            count: savedOfflineCount,
+            selected: selectedFilter == MyCourseFilter.savedOffline,
+            onTap: () => onSelectFilter(MyCourseFilter.savedOffline),
+          ),
+          SizedBox(width: spacing.sm),
+          _CountFilterPill(
+            label: 'All',
+            count: allCount,
+            selected: selectedFilter == null,
+            onTap: onSelectAll,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CountFilterPill extends StatelessWidget {
+  const _CountFilterPill({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final spacing = AppSpacing.of(context);
+    final shapes = AppShapes.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final fg = selected ? colors.primary : colors.inkPrimary;
+    final bg = selected ? colors.primarySoft : colors.surface;
+    final border = selected ? colors.primary : colors.border;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label, $count courses',
+      child: Material(
+        color: bg,
+        shape: shapes.pillShape(side: BorderSide(color: border)),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: shapes.pillShape(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: spacing.touchTarget),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: spacing.md,
+                vertical: spacing.sm,
               ),
-            ],
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: fg,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(width: spacing.xs + 2),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: spacing.sm,
+                        vertical: spacing.xs / 2,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: selected ? colors.surface : colors.surfaceMuted,
+                        shape: shapes.pillShape(),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: selected ? colors.primary : colors.inkSecondary,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: AppTypography.tabularFigures,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
